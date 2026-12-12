@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
 import { IssuesChapter, type IssueRefresh } from '../components/Issues';
-import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, safeUrl, shortText } from '../lib/util';
+import { StudyPlan } from '../components/StudyPlan';
+import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
 import { Mermaid } from '../components/Mermaid';
@@ -60,7 +61,6 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   useEffect(() => { document.querySelector('.chapters button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [tab]);
   const [openLv, setOpenLv] = useState<number[]>([]);
   const [allSkills, setAllSkills] = useState(false);
-  const [allTopics, setAllTopics] = useState(false);
   const [histView, setHistView] = useState<'story' | 'table'>('story');
   const prog = useProgress(name);
   const picks = issuePicks(g);
@@ -104,7 +104,6 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const readN = PLAN.filter((x) => prog.read.includes(x.id)).length;
   const doneN = readN + ckDone + learnedN, totalN = PLAN.length + CK.length + TP.length;
   const pct = totalN ? Math.round((doneN / totalN) * 100) : 0;
-  const topicsSorted = TP.map((t, i) => ({ t, i })).sort((a, b) => (Number(a.t.level) || 0) - (Number(b.t.level) || 0));
   const lvOpen = (n: number) => openLv.includes(n) || n === level || (!level && n === lvl);
   const idx = Math.max(0, PLAN.findIndex((x) => x.id === tab));
   const resetAll = () => { prog.reset(); setChecks({}); saveChecks(name, {}); };
@@ -361,28 +360,12 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
         )}
 
         {tab === 'topics' && (
-<Sec id="topics" title={<>Your study <span className="pix">plan</span></>} lead="The topics this repo leans on, easiest first. Tick each one when you feel you've got it.">
+<Sec id="topics" title={<>Your study <span className="pix">plan</span></>}
+          lead={TP.length ? `What you need to understand to work on ${name}, in the order to learn it. Each topic shows the design as it is built here, the code to read, and a check to prove you've got it.` : undefined}>
           {TP.length ? (
             <>
-              <div className="tp">
-                {(allTopics ? topicsSorted : topicsSorted.slice(0, 3)).map(({ t, i }, k) => (
-                  <div className={'glass' + (prog.learned.includes(i) ? ' learned' : '')} key={i}>
-                    <span className="tlvl"><span className="step pix">{k + 1}</span><Meter l={Number(t.level) || 0} width={64} />{LVL[t.level]}</span>
-                    <h3>{t.name}</h3>
-                    {t.mermaid && <Mermaid code={t.mermaid} />}
-                    <p>{t.explain}</p>
-                    <ul className="res">
-                      {(t.res || []).map((r, k) => {
-                        const u = safeUrl(r.u);
-                        return <li key={k}>{u ? <a href={u} rel="noopener" target="_blank">{r.t}</a> : r.t}<span>{r.k}</span></li>;
-                      })}
-                    </ul>
-                    <label className="learn"><input type="checkbox" checked={prog.learned.includes(i)} onChange={() => prog.toggleLearned(i)} /><span>I've learned this</span></label>
-                  </div>
-                ))}
-              </div>
-              {TP.length > 3 && <button type="button" className="more" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>{allTopics ? 'Show fewer topics' : `Show all ${TP.length} topics`}</button>}
-              <p className="src">Resource links are suggested by the AI. Open each one before you commit time to it.</p>
+              <StudyPlan topics={TP} repo={name} learned={prog.learned} onToggle={prog.toggleLearned} />
+              <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>
             </>
           ) : <Pending part="topics" parts={parts} />}
           {next('topics')}

@@ -1,4 +1,4 @@
-import type { Ctx, GuideData } from '../types';
+import type { Ctx, GuideData, Topic } from '../types';
 
 export const LVL = ['', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
@@ -56,3 +56,25 @@ export function issuePicks(g: GuideData) {
     .filter((p): p is typeof p & { issue: NonNullable<typeof p.issue> } => !!p.issue);
 }
 export const issueUrl = (g: GuideData, n: number) => `https://github.com/${g.ctx.owner}/${g.ctx.repo}/issues/${n}`;
+
+export const PHASES = [
+  { n: 1, t: 'Foundations', d: 'Enough to read the code, run the tests and land a small fix.' },
+  { n: 2, t: 'Core internals', d: 'The mechanisms most features and bug fixes touch.' },
+  { n: 3, t: 'Advanced', d: 'What the hard bugs are about: concurrency, persistence, scale.' },
+];
+
+/** Topics grouped into the three study phases. Older guides have no phase or hours, so both are derived from the level. */
+export function studyPlan(topics: Topic[]) {
+  const items = topics.map((t, i) => {
+    const level = Math.min(4, Math.max(1, Math.round(Number(t.level) || 1)));
+    const phase = Math.min(3, Math.max(1, Math.round(Number(t.phase) || (level <= 1 ? 1 : level === 2 ? 2 : 3))));
+    const hours = Number(t.hours) > 0 ? Math.round(Number(t.hours)) : [0, 2, 4, 6, 8][level];
+    return { t, i, level, phase, hours };
+  }).sort((a, b) => a.phase - b.phase || a.i - b.i);
+  items.forEach((x, k) => Object.assign(x, { step: k + 1 }));
+  const phases = PHASES.map((p) => {
+    const list = items.filter((x) => x.phase === p.n) as (typeof items[number] & { step: number })[];
+    return { ...p, list, hours: list.reduce((h, x) => h + x.hours, 0) };
+  }).filter((p) => p.list.length);
+  return { phases, hours: items.reduce((h, x) => h + x.hours, 0), count: items.length };
+}
