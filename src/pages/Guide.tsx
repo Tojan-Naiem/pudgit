@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
 import { IssuesChapter, type IssueRefresh } from '../components/Issues';
-import { StudyPlan } from '../components/StudyPlan';
+import { StudyPlan, readStudySub } from '../components/StudyPlan';
 import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
@@ -58,6 +58,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const [copied, setCopied] = useState('Copy link');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [tab, setTabState] = useState<string>(() => readTab());
+  const [sub, setSubState] = useState<string>(() => readStudySub());
+  const [navSmall, setNavSmall] = useState(false);
+  useEffect(() => { try { setNavSmall(localStorage.getItem('pudgit_nav') === 'small'); } catch { /* ignore */ } }, []);
+  const toggleNav = () => { const v = !navSmall; setNavSmall(v); try { localStorage.setItem('pudgit_nav', v ? 'small' : 'full'); } catch { /* ignore */ } };
   useEffect(() => { document.querySelector('.chapters button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [tab]);
   const [openLv, setOpenLv] = useState<number[]>([]);
   const [allSkills, setAllSkills] = useState(false);
@@ -69,7 +73,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
   useEffect(() => setChecks(loadChecks(name)), [name]);
   useEffect(() => {
-    const onPop = () => setTabState(readTab());
+    const onPop = () => { setTabState(readTab()); setSubState(readStudySub()); };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -107,13 +111,16 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const lvOpen = (n: number) => openLv.includes(n) || n === level || (!level && n === lvl);
   const idx = Math.max(0, PLAN.findIndex((x) => x.id === tab));
   const resetAll = () => { prog.reset(); setChecks({}); saveChecks(name, {}); };
-  const go = (id: string) => {
+  const go = (id: string, s?: string) => {
     setTabState(id);
+    setSubState(s || 'topics');
     const u = new URL(location.href);
     u.searchParams.set('part', id);
+    if (s && s !== 'topics') u.searchParams.set('s', s); else u.searchParams.delete('s');
     history.pushState(null, '', u.pathname + u.search + u.hash);
     document.getElementById('gtop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  const STUDY_SUBS = [{ s: 'topics', t: 'Topics' }, { s: 'subjects', t: 'Big subjects' }, { s: 'tools', t: 'Tools' }];
   const next = (id: string) => {
     const k = PLAN.findIndex((x) => x.id === id), pv = PLAN[k - 1], nx = PLAN[k + 1];
     return (
@@ -150,15 +157,27 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
         </div>
       </div>
 
-      <div className="wrap gshell" id="gtop">
+      <div className={"wrap gshell" + (navSmall ? " nav-small" : "")} id="gtop">
         <aside className="chapters" aria-label="Guide chapters">
+          <div className="ch-top">
+            <button type="button" className="ch-toggle" onClick={toggleNav} aria-expanded={!navSmall} aria-label={navSmall ? 'Expand the chapter menu' : 'Collapse the chapter menu'} title={navSmall ? 'Expand menu' : 'Collapse menu'}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />{navSmall ? <path d="M13 10l2 2-2 2" /> : <path d="M16 10l-2 2 2 2" />}</svg>
+            </button>
+          </div>
           <div className="ch-head"><b>{name}</b><small>{doneN} of {totalN} done · {totalMin} min</small><div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div><ResetProgress disabled={doneN === 0} onReset={resetAll} /></div>
           <ol>
             {PLAN.map((x, i) => (
               <li key={x.id}>
-                <button type="button" className={(tab === x.id ? 'on ' : '') + (prog.read.includes(x.id) ? 'done' : '')} aria-current={tab === x.id ? 'page' : undefined} onClick={() => go(x.id)}>
+                <button type="button" className={(tab === x.id ? 'on ' : '') + (prog.read.includes(x.id) ? 'done' : '')} aria-current={tab === x.id ? 'page' : undefined} onClick={() => go(x.id)} title={navSmall ? x.t : undefined}>
                   <span className="pn">{prog.read.includes(x.id) ? '✓' : i + 1}</span><span className="pt">{x.t}</span><span className="pm">{x.min}m</span>
                 </button>
+                {x.id === 'topics' && tab === 'topics' && TP.length > 0 && (
+                  <ul className="ch-sub">
+                    {STUDY_SUBS.map((y) => (
+                      <li key={y.s}><button type="button" className={(sub === y.s || (y.s === 'topics' && /^t\d+$/.test(sub))) ? 'on' : ''} onClick={() => go('topics', y.s)}>{y.t}</button></li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ol>
@@ -360,16 +379,17 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
         )}
 
         {tab === 'topics' && (
-<Sec id="topics" title={<>Your study <span className="pix">plan</span></>}
-          lead={TP.length ? `Everything you need to learn for ${name}: the tools, the big subjects behind the code, and the topics in the order to study them.` : undefined}>
-          {TP.length ? (
-            <>
-              <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} />
-              <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>
-            </>
-          ) : <Pending part="topics" parts={parts} />}
-          {next('topics')}
-        </Sec>
+          <section className="s" id="topics">
+            {!/^t\d+$/.test(sub) && <>
+              <h2>Your study <span className="pix">plan</span></h2>
+              <p className="lead">Everything you need to learn for {name}, split into topics, the big subjects behind them, and the tools.</p>
+            </>}
+            {TP.length ? (
+              <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} sub={sub} setSub={(s2) => go('topics', s2)} />
+            ) : <Pending part="topics" parts={parts} />}
+            {!/^t\d+$/.test(sub) && <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>}
+            {sub === 'topics' && next('topics')}
+          </section>
         )}
 
         {tab === 'start' && (

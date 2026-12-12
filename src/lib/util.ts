@@ -129,3 +129,24 @@ export function toolsFor(g: GuideData): Tool[] {
   (g.ctx.files?.found || []).forEach((f) => { const m = FOUND_TOOLS[f]; if (m) add({ name: m[0], kind: m[1], use: m[2] }); });
   return out.slice(0, 16);
 }
+
+/** Official documentation for well-known tools; the AI's link is used only when a tool is not listed here. */
+const DOCS: Record<string, string> = {
+  c: 'https://en.cppreference.com/w/c', 'c++': 'https://en.cppreference.com/w/cpp', cpp: 'https://en.cppreference.com/w/cpp',
+  python: 'https://docs.python.org/3/', go: 'https://go.dev/doc/', golang: 'https://go.dev/doc/', rust: 'https://doc.rust-lang.org/book/',
+  typescript: 'https://www.typescriptlang.org/docs/', javascript: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+  java: 'https://docs.oracle.com/en/java/', kotlin: 'https://kotlinlang.org/docs/home.html', 'c#': 'https://learn.microsoft.com/en-us/dotnet/csharp/',
+  ruby: 'https://www.ruby-lang.org/en/documentation/', php: 'https://www.php.net/docs.php', swift: 'https://www.swift.org/documentation/',
+  tcl: 'https://www.tcl.tk/doc/', shell: 'https://www.gnu.org/software/bash/manual/', bash: 'https://www.gnu.org/software/bash/manual/',
+  make: 'https://www.gnu.org/software/make/manual/', cmake: 'https://cmake.org/cmake/help/latest/', bazel: 'https://bazel.build/docs',
+  'github actions': 'https://docs.github.com/en/actions', docker: 'https://docs.docker.com/', kubernetes: 'https://kubernetes.io/docs/',
+  lua: 'https://www.lua.org/manual/', linux: 'https://man7.org/linux/man-pages/', gdb: 'https://sourceware.org/gdb/documentation/',
+  valgrind: 'https://valgrind.org/docs/manual/', jemalloc: 'https://jemalloc.net/', hiredis: 'https://github.com/redis/hiredis',
+  npm: 'https://docs.npmjs.com/', cargo: 'https://doc.rust-lang.org/cargo/', gradle: 'https://docs.gradle.org/', maven: 'https://maven.apache.org/guides/',
+  pip: 'https://pip.pypa.io/', pytest: 'https://docs.pytest.org/', jest: 'https://jestjs.io/docs/getting-started', react: 'https://react.dev/',
+  'node.js': 'https://nodejs.org/docs/latest/api/', nodejs: 'https://nodejs.org/docs/latest/api/', postgresql: 'https://www.postgresql.org/docs/',
+  'pre-commit': 'https://pre-commit.com/', vite: 'https://vite.dev/guide/', protobuf: 'https://protobuf.dev/', grpc: 'https://grpc.io/docs/',
+};
+export function toolDoc(t: { name: string; doc?: string }) {
+  return DOCS[t.name.toLowerCase().trim()] || safeUrl(t.doc || '') || '';
+}

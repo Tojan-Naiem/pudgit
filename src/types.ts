@@ -28,7 +28,7 @@ export type Topic = {
   what?: string;
 };
 export type ToolKind = 'Language' | 'Build' | 'Test' | 'CI' | 'Library' | 'Tool';
-export type Tool = { name: string; kind: ToolKind; use?: string };
+export type Tool = { name: string; kind: ToolKind; use?: string; doc?: string };
 export type Area = { name: string; why: string; topics?: string[]; res?: { t: string; u: string; k?: string } };
 export type AI = Partial<{
   difficulty: number; difficultyLabel: string; summary: string; levels: Level[]; skills: Skill[];
