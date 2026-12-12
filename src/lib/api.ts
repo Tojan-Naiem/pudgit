@@ -1,4 +1,4 @@
-import type { AI, Ctx, Extra, PartKey, Year, GuideData } from '../types';
+import type { AI, Ctx, Extra, Issue, PartKey, Year, GuideData } from '../types';
 
 export class ApiError extends Error {
   status?: number; retryAfter?: number; retryable?: boolean; offline?: boolean;
@@ -22,6 +22,18 @@ export const fetchRepo = (name: string) => call<{ ctx: Ctx; extra: Extra }>('/ap
 
 export const fetchStats = (name: string) =>
   call<{ years?: Year[]; team?: Ctx['team']; pending?: boolean }>('/api/repo?stats=1&repo=' + encodeURIComponent(name));
+
+export const fetchIssues = (name: string) =>
+  call<{ issues: (Issue & { b?: string })[]; issuesAt: string; tree: string[] }>('/api/repo?issues=1&repo=' + encodeURIComponent(name));
+
+/** A guide saved in the repo's guides/ folder, served as /guides/owner/repo.json. Null when there isn't one. */
+export async function fetchSaved(name: string): Promise<GuideData | null> {
+  try {
+    const r = await fetch('/guides/' + name.toLowerCase() + '.json');
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null;
+    return (await r.json()) as GuideData;
+  } catch { return null; }
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

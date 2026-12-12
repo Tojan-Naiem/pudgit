@@ -47,3 +47,12 @@ export function parseRepo(v: string): [string, string] | null {
 }
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Groq's issue picks joined with the real issue data. Drops picks for numbers GitHub didn't return. */
+export function issuePicks(g: GuideData) {
+  const byN = new Map((g.ctx.issues || []).map((i) => [i.n, i]));
+  return (g.ai.issues || [])
+    .map((p) => ({ ...p, lvl: Math.min(4, Math.max(1, Math.round(Number(p.lvl) || 1))), issue: byN.get(Number(p.n)) }))
+    .filter((p): p is typeof p & { issue: NonNullable<typeof p.issue> } => !!p.issue);
+}
+export const issueUrl = (g: GuideData, n: number) => `https://github.com/${g.ctx.owner}/${g.ctx.repo}/issues/${n}`;

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
-import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, mergeRate, safeUrl, shortText } from '../lib/util';
+import { IssuesChapter, type IssueRefresh } from '../components/Issues';
+import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, safeUrl, shortText } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
 import { Mermaid } from '../components/Mermaid';
@@ -10,9 +11,10 @@ import { minutesFor, useProgress, useReadTracker } from '../lib/progress';
 type Props = {
   g: GuideData; parts: PartState; pill: string; level: number; setLevel: (n: number) => void;
   onHome: () => void; onRegen: () => void; onAgain: () => void;
+  onRefreshIssues: () => void; issueRefresh: IssueRefresh;
 };
 
-const CHAPTERS = ['overview', 'levels', 'skills', 'scale', 'history', 'team', 'topics', 'start'];
+const CHAPTERS = ['overview', 'levels', 'issues', 'skills', 'scale', 'history', 'team', 'topics', 'start'];
 function readTab() {
   if (typeof window === 'undefined') return 'overview';
   const p = new URLSearchParams(location.search).get('part') || '';
@@ -44,7 +46,7 @@ const Sec = ({ id, title, lead, children }: { id: string; title: ReactNode; lead
   </section>
 );
 
-export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgain }: Props) {
+export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgain, onRefreshIssues, issueRefresh }: Props) {
   const { ctx, ai, meta } = g;
   const T = ctx.totals;
   const name = `${ctx.owner}/${ctx.repo}`;
@@ -61,6 +63,9 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const [allTopics, setAllTopics] = useState(false);
   const [histView, setHistView] = useState<'story' | 'table'>('story');
   const prog = useProgress(name);
+  const picks = issuePicks(g);
+  const countFor = (n: number) => picks.filter((p) => p.lvl === n).length;
+  const [issueLvl, setIssueLvl] = useState(0);
 
   useEffect(() => setChecks(loadChecks(name)), [name]);
   useEffect(() => {
@@ -70,7 +75,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   }, []);
 
   const copy = async () => {
-    const u = `${location.origin}${location.pathname}?repo=${encodeURIComponent(name)}`;
+    const u = meta?.saved ? `${location.origin}/r/${name.toLowerCase()}` : `${location.origin}/?repo=${encodeURIComponent(name)}`;
     try { await navigator.clipboard.writeText(u); setCopied('Link copied'); } catch { setCopied('Copy failed'); }
     setTimeout(() => setCopied('Copy link'), 2500);
   };
@@ -85,6 +90,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const PLAN = [
     { id: 'overview', t: 'Overview', min: 1 },
     { id: 'levels', t: 'Levels', min: minutesFor(L) },
+    { id: 'issues', t: 'Open issues', min: Math.max(1, minutesFor(ai.issues)) },
     { id: 'skills', t: 'Skills and build', min: minutesFor([S, A, U]) },
     { id: 'scale', t: 'Scalability', min: minutesFor(C) },
     { id: 'history', t: 'History', min: minutesFor(ai.years) },
@@ -183,7 +189,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             </div>
           </div>
 
-          <YourPath level={level} setLevel={setLevel} mine={mine || null} gap={gap} name={name} repoLvl={lvl} />
+          <YourPath level={level} setLevel={setLevel} mine={mine || null} gap={gap} name={name} repoLvl={lvl} issues={level ? countFor(level) : 0} onIssues={() => { setIssueLvl(level); go('issues'); }} />
 
           <div className="plan glass" id="plan">
             <div className="plan-top">
@@ -209,6 +215,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                     <div className="who"><Head lvl={n} /><div><b>{c.n}{n === level && <i className="me">You</i>}</b><small>{l.name || LVL[n]}{n === lvl ? ' · most work is here' : ''}</small></div></div>
                     <p className="fit">{l.fit}</p>
                     <div><h4>Try first</h4><ul>{(l.tasks || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
+                    {countFor(n) > 0 && <button type="button" className="lv-iss" onClick={() => { setIssueLvl(n); go('issues'); }}>{countFor(n)} open issue{countFor(n) > 1 ? 's' : ''} for {c.n} <span aria-hidden="true">→</span></button>}
                     {lvOpen(n) ? (
                       <>
                         <div><h4>You can</h4><ul>{(l.canDo || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
@@ -225,6 +232,15 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           ) : <Pending part="core" parts={parts} />}
           {next('levels')}
         </Sec>
+        )}
+
+        {tab === 'issues' && (
+          <Sec id="issues" title={<>Issues for each <span className="pix">Pudgit</span></>}
+            lead={<>Real open issues in {name} that nobody has claimed yet, sorted by who could take them.</>}>
+            <IssuesChapter g={g} picks={picks} level={level} parts={parts} sel={issueLvl} setSel={setIssueLvl}
+              onRefresh={onRefreshIssues} refresh={issueRefresh} />
+            {next('issues')}
+          </Sec>
         )}
 
         {tab === 'skills' && (
@@ -417,9 +433,9 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   );
 }
 
-function YourPath({ level, setLevel, mine, gap, name, repoLvl }: {
+function YourPath({ level, setLevel, mine, gap, name, repoLvl, issues, onIssues }: {
   level: number; setLevel: (n: number) => void; mine: Level | null;
-  gap: number; name: string; repoLvl: number;
+  gap: number; name: string; repoLvl: number; issues: number; onIssues: () => void;
 }) {
   if (!level) {
     return (
@@ -442,6 +458,7 @@ function YourPath({ level, setLevel, mine, gap, name, repoLvl }: {
           <div><h4>Look in</h4>{(mine.where || []).map((w, i) => <code key={i}>{w}</code>)}</div>
         </div>
       ) : <p className="pend">Forky is writing your first steps…</p>}
+      {issues > 0 && <button type="button" className="path-iss" onClick={onIssues}><b>{issues}</b> open issue{issues > 1 ? 's' : ''} on GitHub fit {me.n} right now <span aria-hidden="true">→</span></button>}
       <div className="path-switch" aria-label="Change your Pudgit">
         {CREW.map((c, i) => (
           <button key={c.n} type="button" className={level === i + 1 ? 'on' : ''} aria-pressed={level === i + 1} onClick={() => setLevel(i + 1)} title={`${c.n} · ${LVL[i + 1]}`}>

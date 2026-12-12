@@ -6,10 +6,12 @@
     "node": ">=18"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/library.mjs && vite",
     "dev:full": "vercel dev",
-    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
-    "preview": "vite preview"
+    "build": "node scripts/library.mjs && tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "preview": "vite preview",
+    "save": "node scripts/save-guide.mjs",
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",
