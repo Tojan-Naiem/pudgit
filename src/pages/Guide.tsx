@@ -98,6 +98,11 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const L = ai.levels || [], S = ai.skills || [], A = ai.arch, U = ai.setup, C = ai.scal, TP = ai.topics || [], CK = ai.checklist || [], EX = ai.extras || [];
   const Y = ctx.years || [], tm = ctx.team || {}, tp = tm.top || [];
   const y0 = Y.length ? Y[0].y : ctx.created, y1 = Y.length ? Y[Y.length - 1].y : new Date().getFullYear(), span = Math.max(1, y1 - y0 + 1);
+  // Bar position inside the axis; years outside it (old imported history, broken dates) are clamped.
+  const seg = (a: number, b: number) => {
+    const f = Math.min(Math.max(a, y0), y1), t = Math.min(Math.max(b, f), y1);
+    return { left: `${((f - y0) / span) * 100}%`, width: `${((t - f + 1) / span) * 100}%` };
+  };
   const mx = Math.max(T.merged || 0, T.closedUnmerged || 0, T.openPRs || 0, 1), mi = Math.max(T.openIssues || 0, T.closedIssues || 0, 1);
   const peak = Y.reduce<typeof Y[number] | null>((m, y) => (!m || y.c > m.c ? y : m), null);
   const mine = level && L[level - 1];
@@ -388,8 +393,8 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                 <div className="tr" key={p.name + i}>
                   <span className="nm" title={p.name}>{p.name}</span>
                   <span className="bar">
-                    <i className={i === 0 ? 'ld' : ''} style={{ left: `${((p.from - y0) / span) * 100}%`, width: `${((p.to - p.from + 1) / span) * 100}%` }} />
-                    {p.gap && <i className="gap" style={{ left: `${((p.gap[0] - y0) / span) * 100}%`, width: `${((p.gap[1] - p.gap[0] + 1) / span) * 100}%` }} />}
+                    <i className={i === 0 ? 'ld' : ''} style={seg(p.from, p.to)} />
+                    {p.gap && <i className="gap" style={seg(p.gap[0], p.gap[1])} />}
                   </span>
                   <span className="muted">{fmt(p.c)}</span>
                 </div>

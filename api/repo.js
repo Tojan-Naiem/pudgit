@@ -39,14 +39,23 @@ async function count(q) {
 // Turn GitHub's weekly contributor stats into per-year numbers and team facts.
 function yearsAndTeam(stats, releases, created) {
   const now = new Date().getUTCFullYear();
+  // Imported history can predate the GitHub repo; broken commit dates (1970, the future) are dropped.
+  const ok = (y) => y >= 1991 && y <= now;
+  let start = created;
+  for (const s of stats) for (const w of s.weeks || []) {
+    if (!w.c) continue;
+    const y = new Date(w.w * 1000).getUTCFullYear();
+    if (ok(y) && y < start) start = y;
+  }
   const yrs = {};
-  for (let y = created; y <= now; y++) yrs[y] = { y, c: 0, a: 0, n: 0, r: 0 };
+  for (let y = start; y <= now; y++) yrs[y] = { y, c: 0, a: 0, n: 0, r: 0 };
   const people = [];
   for (const s of stats) {
     const per = {};
     for (const w of s.weeks || []) {
       if (!w.c) continue;
       const y = new Date(w.w * 1000).getUTCFullYear();
+      if (!ok(y)) continue;
       per[y] = (per[y] || 0) + w.c;
     }
     const ys = Object.keys(per).map(Number).sort((a, b) => a - b);
