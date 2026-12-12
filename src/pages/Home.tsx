@@ -78,7 +78,7 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
       <section className="wrap hero" id="build">
         <p className="kick">Find your</p>
         <h1 aria-label="Way in">
-          {'WAY IN'.split('').map((ch, i) => <span key={i} className="drop" aria-hidden="true" style={{ ['--i' as string]: i }}>{ch === ' ' ? '\u00a0' : ch}</span>)}
+          {'WAY IN'.split('').map((ch, i) => <span key={i} className="drop" aria-hidden="true" style={{ ['--i' as string]: i }}>{ch === ' ' ? '\u00a0' : ch === 'W' ? <PixelW /> : ch}</span>)}
           <span className="cursor" aria-hidden="true">.</span>
         </h1>
         <p className="sub">Paste any GitHub repo. The Pudgits dig through the code, the history and the people, then show you exactly where someone at your level can start.</p>
@@ -360,5 +360,16 @@ function Footer({ onStart, onExample, onOpenSaved }: { onStart: () => void; onEx
       <div className="wordmark pix" aria-hidden="true">PUDGIT</div>
       <div className="wrap fbar"><span>© {year} Pudgit</span><span>AI text can be wrong. Check it against the repo.</span></div>
     </footer>
+  );
+}
+
+// Silkscreen's bold W is a notched block that reads as a U at hero size,
+// so it is drawn here on the font's own grid (0.125em pixels, 5 rows, 1px side bearings).
+const W_ROWS = ['##....##', '##.##.##', '##.##.##', '########', '.##..##.'];
+function PixelW() {
+  return (
+    <svg className="pw" viewBox="0 0 10 5" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      {W_ROWS.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? <rect key={`${x}-${y}`} x={x + 1} y={y} width="1.02" height="1.02" fill="currentColor" /> : null)))}
+    </svg>
   );
 }
