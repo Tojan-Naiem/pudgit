@@ -1,4 +1,4 @@
-import type { Ctx, GuideData, Topic } from '../types';
+import type { Ctx, GuideData, Tool, ToolKind, Topic } from '../types';
 
 export const LVL = ['', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
@@ -77,4 +77,76 @@ export function studyPlan(topics: Topic[]) {
     return { ...p, list, hours: list.reduce((h, x) => h + x.hours, 0) };
   }).filter((p) => p.list.length);
   return { phases, hours: items.reduce((h, x) => h + x.hours, 0), count: items.length };
+}
+
+/* ---------- tools ---------- */
+
+/** Simple Icons slug for a tool name (their rule: lowercase, + → plus, . → dot, drop the rest). */
+const SLUG_FIX: Record<string, string> = {
+  shell: 'gnubash', bash: 'gnubash', make: '', gnumake: '', java: 'openjdk', maven: 'apachemaven',
+  githubactions: 'githubactions', nodejs: 'nodedotjs', node: 'nodedotjs', golang: 'go', vim: 'vim', gdb: '',
+  postgres: 'postgresql', k8s: 'kubernetes', tailwind: 'tailwindcss', 'c++': 'cplusplus', cpp: 'cplusplus', csharp: 'csharp',
+};
+export function iconSlug(name: string) {
+  const n = name.toLowerCase().trim();
+  if (n in SLUG_FIX) return SLUG_FIX[n];
+  const s = n.replace(/\+/g, 'plus').replace(/\./g, 'dot').replace(/#/g, 'sharp').replace(/[^a-z0-9]/g, '');
+  return s in SLUG_FIX ? SLUG_FIX[s] : s;
+}
+/** Single-colour logo from Simple Icons (black on our cream tiles). */
+export const iconUrl = (name: string) => { const s = iconSlug(name); return s ? `https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${s}.svg` : ''; };
+
+const FOUND_TOOLS: Record<string, [string, ToolKind, string]> = {
+  'GitHub Actions': ['GitHub Actions', 'CI', 'Runs the checks on every pull request'],
+  Makefile: ['Make', 'Build', 'Builds the project'],
+  CMake: ['CMake', 'Build', 'Configures the build'],
+  npm: ['npm', 'Build', 'Installs packages and runs scripts'],
+  Cargo: ['Cargo', 'Build', 'Builds and tests the crates'],
+  'Go modules': ['Go', 'Build', 'Builds and tests the modules'],
+  'Maven / Gradle': ['Gradle', 'Build', 'Builds and tests the project'],
+  'Python packaging': ['pip', 'Build', 'Installs the package and its dependencies'],
+  Bazel: ['Bazel', 'Build', 'Builds and tests the project'],
+  Docker: ['Docker', 'Tool', 'Builds images and reproducible environments'],
+  'pre-commit': ['pre-commit', 'Tool', 'Runs format and lint checks before each commit'],
+};
+export const TOOL_KINDS: { k: ToolKind; t: string; one: string }[] = [
+  { k: 'Language', t: 'Languages', one: 'Language' }, { k: 'Build', t: 'Build and run', one: 'Build' }, { k: 'Test', t: 'Tests', one: 'Tests' },
+  { k: 'CI', t: 'CI', one: 'CI' }, { k: 'Library', t: 'Libraries', one: 'Library' }, { k: 'Tool', t: 'Dev tools', one: 'Dev tool' },
+];
+
+/** Tools from the AI, plus anything GitHub's data shows that it missed (languages, build files, CI). */
+export function toolsFor(g: GuideData): Tool[] {
+  const out: Tool[] = [];
+  const seen = new Set<string>();
+  const add = (t: Tool) => {
+    const k = t.name.toLowerCase().replace(/[^a-z0-9+#]/g, '');
+    if (!t.name || seen.has(k)) return;
+    seen.add(k);
+    out.push({ ...t, kind: TOOL_KINDS.some((x) => x.k === t.kind) ? t.kind : 'Tool' });
+  };
+  (g.ai.tools || []).forEach(add);
+  (g.ctx.languages || []).filter((l) => l.pct >= 3).forEach((l) => add({ name: l.name, kind: 'Language', use: `${l.pct}% of the code` }));
+  (g.ctx.files?.found || []).forEach((f) => { const m = FOUND_TOOLS[f]; if (m) add({ name: m[0], kind: m[1], use: m[2] }); });
+  return out.slice(0, 16);
+}
+
+/** Official documentation for well-known tools; the AI's link is used only when a tool is not listed here. */
+const DOCS: Record<string, string> = {
+  c: 'https://en.cppreference.com/w/c', 'c++': 'https://en.cppreference.com/w/cpp', cpp: 'https://en.cppreference.com/w/cpp',
+  python: 'https://docs.python.org/3/', go: 'https://go.dev/doc/', golang: 'https://go.dev/doc/', rust: 'https://doc.rust-lang.org/book/',
+  typescript: 'https://www.typescriptlang.org/docs/', javascript: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+  java: 'https://docs.oracle.com/en/java/', kotlin: 'https://kotlinlang.org/docs/home.html', 'c#': 'https://learn.microsoft.com/en-us/dotnet/csharp/',
+  ruby: 'https://www.ruby-lang.org/en/documentation/', php: 'https://www.php.net/docs.php', swift: 'https://www.swift.org/documentation/',
+  tcl: 'https://www.tcl.tk/doc/', shell: 'https://www.gnu.org/software/bash/manual/', bash: 'https://www.gnu.org/software/bash/manual/',
+  make: 'https://www.gnu.org/software/make/manual/', cmake: 'https://cmake.org/cmake/help/latest/', bazel: 'https://bazel.build/docs',
+  'github actions': 'https://docs.github.com/en/actions', docker: 'https://docs.docker.com/', kubernetes: 'https://kubernetes.io/docs/',
+  lua: 'https://www.lua.org/manual/', linux: 'https://man7.org/linux/man-pages/', gdb: 'https://sourceware.org/gdb/documentation/',
+  valgrind: 'https://valgrind.org/docs/manual/', jemalloc: 'https://jemalloc.net/', hiredis: 'https://github.com/redis/hiredis',
+  npm: 'https://docs.npmjs.com/', cargo: 'https://doc.rust-lang.org/cargo/', gradle: 'https://docs.gradle.org/', maven: 'https://maven.apache.org/guides/',
+  pip: 'https://pip.pypa.io/', pytest: 'https://docs.pytest.org/', jest: 'https://jestjs.io/docs/getting-started', react: 'https://react.dev/',
+  'node.js': 'https://nodejs.org/docs/latest/api/', nodejs: 'https://nodejs.org/docs/latest/api/', postgresql: 'https://www.postgresql.org/docs/',
+  'pre-commit': 'https://pre-commit.com/', vite: 'https://vite.dev/guide/', protobuf: 'https://protobuf.dev/', grpc: 'https://grpc.io/docs/',
+};
+export function toolDoc(t: { name: string; doc?: string }) {
+  return DOCS[t.name.toLowerCase().trim()] || safeUrl(t.doc || '') || '';
 }
