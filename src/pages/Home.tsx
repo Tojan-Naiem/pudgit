@@ -29,6 +29,17 @@ export function Home({ onBuild, onExample, onOpen, onForget, recent, level, setL
     setMsg('');
     onBuild(p[0], p[1]);
   };
+  useEffect(() => {
+    document.documentElement.classList.add('js');
+    const els = [...document.querySelectorAll('#home [data-reveal]')];
+    if (reducedMotion()) { els.forEach((e) => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach((e, i) => { (e as HTMLElement).style.setProperty('--d', `${(i % 4) * 70}ms`); io.observe(e); });
+    return () => io.disconnect();
+  }, [recent.length]);
+
   const toTop = () => {
     window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 350);
@@ -52,7 +63,10 @@ export function Home({ onBuild, onExample, onOpen, onForget, recent, level, setL
 
       <section className="wrap hero" id="build">
         <p className="kick">Find your</p>
-        <h1>WAY IN<span style={{ color: 'var(--apricot)' }}>.</span></h1>
+        <h1 aria-label="Way in">
+          {'WAY IN'.split('').map((ch, i) => <span key={i} className="drop" aria-hidden="true" style={{ ['--i' as string]: i }}>{ch === ' ' ? '\u00a0' : ch}</span>)}
+          <span className="cursor" aria-hidden="true">.</span>
+        </h1>
         <p className="sub">Paste any GitHub repo. The Pudgits dig through the code, the history and the people, then show you exactly where someone at your level can start.</p>
         <form className="go glass" onSubmit={submit}>
           <label htmlFor="url" className="sr">GitHub repository link</label>
@@ -136,16 +150,27 @@ function CrewPicker({ level, setLevel }: { level: number; setLevel: (n: number) 
   }, []);
 
   const pick = (n: number) => setLevel(level === n ? 0 : n);
+  const raf = useRef(0);
+  const look = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || reducedMotion()) return;
+    const el = boxRef.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height * 0.6)) / (r.height / 2)));
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => { el.style.setProperty('--ex', `${(x * 3).toFixed(2)}px`); el.style.setProperty('--ey', `${(y * 2.5).toFixed(2)}px`); });
+  };
+  const rest = () => { const el = boxRef.current; if (el) { el.style.setProperty('--ex', '0px'); el.style.setProperty('--ey', '0px'); } };
   const me = level ? CREW[level - 1] : null;
 
   return (
     <section className="wrap crew-sec" id="crew" aria-labelledby="crewH">
-      <div className="sec-head">
+      <div className="sec-head" data-reveal>
         <h2 id="crewH">Which <span className="pix">Pudgit</span> are you?</h2>
         <p className="lead">Tap the one that sounds like you today. Every guide will then point out what you can do first.</p>
       </div>
 
-      <div className="scene-box" ref={boxRef} style={{ height: SCENE_H * scale }}>
+      <div className="scene-box" ref={boxRef} style={{ height: SCENE_H * scale }} onPointerMove={look} onPointerLeave={rest}>
         <div className={'scene' + (level ? ' has-pick' : '')} style={{ transform: `scale(${scale})` }}>
           {PICKS.map((p) => {
             const c = CREW[p.lvl - 1];
@@ -222,13 +247,13 @@ function Inside() {
   ];
   return (
     <section className="wrap inside" id="inside" aria-labelledby="insideH">
-      <div className="sec-head">
+      <div className="sec-head" data-reveal>
         <h2 id="insideH">What's inside a <span className="pix">guide</span></h2>
         <p className="lead">Hard numbers come straight from GitHub. Groq writes the parts that need judgment.</p>
       </div>
       <div className="tiles">
         {tiles.map((x) => (
-          <div key={x.t} className={'tile glass' + (x.wide ? ' wide' : '')}>
+          <div key={x.t} className={'tile glass' + (x.wide ? ' wide' : '')} data-reveal>
             <div className="tv" aria-hidden="true">{x.v}</div>
             <h3>{x.t}</h3>
             <p>{x.d}</p>
@@ -244,9 +269,9 @@ function HowItWorks() {
     <section className="wrap how" aria-labelledby="howH">
       <h2 id="howH" className="sr">How it works</h2>
       <ol className="steps3">
-        <li><span className="num pix">1</span><div><b>Paste a link</b><p>Any public GitHub repo, any language, any size.</p></div></li>
-        <li><span className="num pix">2</span><div><b>Forky digs in</b><p>Code, commits per year, team, PRs, CI and the rules. About a minute.</p></div></li>
-        <li><span className="num pix">3</span><div><b>Read, share, save</b><p>Open your guide, send the link, or save the PDF.</p></div></li>
+        <li data-reveal><span className="num pix">1</span><div><b>Paste a link</b><p>Any public GitHub repo, any language, any size.</p></div></li>
+        <li data-reveal><span className="num pix">2</span><div><b>Forky digs in</b><p>Code, commits per year, team, PRs, CI and the rules. About a minute.</p></div></li>
+        <li data-reveal><span className="num pix">3</span><div><b>Read, share, save</b><p>Open your guide, send the link, or save the PDF.</p></div></li>
       </ol>
     </section>
   );
@@ -264,10 +289,10 @@ export const FAQS: [string, string][] = [
 function Faq() {
   return (
     <section className="wrap faq" id="faq" aria-labelledby="faqH">
-      <div className="sec-head"><h2 id="faqH">Questions, <span className="pix">answered</span></h2></div>
+      <div className="sec-head" data-reveal><h2 id="faqH">Questions, <span className="pix">answered</span></h2></div>
       <div className="faq-list">
         {FAQS.map(([q, a], i) => (
-          <details key={q} className="glass" open={i === 0}>
+          <details key={q} className="glass" open={i === 0} data-reveal>
             <summary><span>{q}</span><i aria-hidden="true" /></summary>
             <p>{a}</p>
           </details>
@@ -286,7 +311,7 @@ function Footer({ onStart, onExample }: { onStart: () => void; onExample: () => 
       <svg className="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 .9 0" /></filter><rect width="100%" height="100%" filter="url(#g)" /></svg>
 
       <div className="wrap">
-        <div className="cta glass">
+        <div className="cta glass" data-reveal>
           <div className="peek" aria-hidden="true">
             <Pip style={{ transform: 'scale(.55)', transformOrigin: 'bottom center' }} />
             <Mo style={{ transform: 'scale(.55)', transformOrigin: 'bottom center' }} />

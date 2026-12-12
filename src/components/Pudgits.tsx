@@ -15,8 +15,10 @@ export function Pip({ style, className = '' }: BodyProps) {
       <div className="eye" style={{ right: 44, top: 52, width: 11, height: 15 }} />
       <div className="cheek" style={{ left: 26, top: 72, width: 20, height: 11 }} />
       <div className="cheek" style={{ right: 26, top: 72, width: 20, height: 11 }} />
-      <div style={{ position: 'absolute', left: '50%', top: -18, width: 4, height: 22, background: '#8DA474', borderRadius: 2 }} />
-      <div style={{ position: 'absolute', left: 'calc(50% - 7px)', top: -30, width: 18, height: 14, borderRadius: '50% 50% 50% 0', background: '#B9CDA0', transform: 'rotate(-20deg)' }} />
+      <div className="sprout" style={{ position: 'absolute', left: 'calc(50% - 9px)', top: -32, width: 22, height: 36 }}>
+        <div style={{ position: 'absolute', left: 9, top: 14, width: 4, height: 22, background: '#8DA474', borderRadius: 2 }} />
+        <div style={{ position: 'absolute', left: 2, top: 2, width: 18, height: 14, borderRadius: '50% 50% 50% 0', background: '#B9CDA0', transform: 'rotate(-20deg)' }} />
+      </div>
     </div>
   );
 }
