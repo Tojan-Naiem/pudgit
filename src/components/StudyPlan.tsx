@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import type { Area, GuideData, Tool } from '../types';
-import { CREW, LVL, PHASES, TOOL_KINDS, iconUrl, safeUrl, studyPlan, toolDoc, toolsFor } from '../lib/util';
+import type { Area, GuideData } from '../types';
+import { CREW, LVL, PHASES, safeUrl, studyPlan } from '../lib/util';
 import { Head } from './Pudgits';
 import { Mermaid } from './Mermaid';
 
@@ -26,21 +25,6 @@ const FIT_LABEL: Record<Fit, string> = { review: 'Quick review', focus: 'Your fo
 
 function Dots({ l }: { l: number }) {
   return <span className="meter sm" aria-label={`${LVL[l]}, ${l} of 4`}>{[1, 2, 3, 4].map((k) => <i key={k} className={k <= l ? 'f' : ''} />)}</span>;
-}
-
-function Logo({ name }: { name: string }) {
-  const [bad, setBad] = useState(false);
-  const src = iconUrl(name);
-  if (bad || !src) return <span className="tl-ini" aria-hidden="true">{name.replace(/[^A-Za-z0-9+#]/g, '').slice(0, 2)}</span>;
-  return <img src={src} alt="" width={16} height={16} loading="lazy" onError={() => setBad(true)} />;
-}
-
-function ToolChip({ t }: { t: Tool }) {
-  const doc = toolDoc(t);
-  const inner = <><span className="tc-logo"><Logo name={t.name} /></span><span className="tc-n">{t.name}</span>{doc && <span className="tc-ext" aria-hidden="true">↗</span>}</>;
-  return doc
-    ? <a className="tc" href={doc} target="_blank" rel="noopener" title={(t.use ? t.use + '. ' : '') + 'Opens the official docs'}>{inner}</a>
-    : <span className="tc" title={t.use}>{inner}</span>;
 }
 
 function Bar({ v, of }: { v: number; of: number }) {
@@ -100,7 +84,6 @@ export function StudyPlan({ g, learned, onToggle, sub, setSub, level, setLevel }
 }) {
   const name = `${g.ctx.owner}/${g.ctx.repo}`;
   const P = usePlan(g, learned, level);
-  const tools = toolsFor(g);
   const me = level ? CREW[level - 1] : null;
   const planName = me ? `${me.n}'s study plan` : 'Study plan';
   const topic = /^t\d+$/.test(sub) ? P.ordered.find((x) => 't' + x.i === sub) : undefined;
@@ -291,7 +274,7 @@ export function StudyPlan({ g, learned, onToggle, sub, setSub, level, setLevel }
       ) : (
         <>
           <h2>Your study <span className="pix">plan</span></h2>
-          <p className="lead">What to learn to contribute to {name}: the tools you'll use, the topics in order, and the big subjects behind them.</p>
+          <p className="lead">What to learn to contribute to {name}: the topics in order, and the big subjects behind them.</p>
           <section className="pg-pick glass" aria-labelledby="pg-pick-h">
             <h3 id="pg-pick-h">Pick your Pudgit to shape this plan</h3>
             <p>Your Pudgit decides where you start, what you can skip and what can wait. You can change it any time.</p>
@@ -330,17 +313,6 @@ export function StudyPlan({ g, learned, onToggle, sub, setSub, level, setLevel }
         ) : allDone ? <span className="spo-done">✓ All topics learned</span> : null}
       </div>
 
-      {tools.length > 0 && (
-        <section className="sp-block" aria-labelledby="sp-tools">
-          <h3 id="sp-tools" className="sp-h">Tools you'll use</h3>
-          <p className="sp-sub">What you'll have open while working on {name}. Each one opens its official docs.</p>
-          <dl className="tc-table">
-            {TOOL_KINDS.map((k) => ({ ...k, list: tools.filter((t) => t.kind === k.k) })).filter((k) => k.list.length).map((k) => (
-              <div key={k.k} className="tc-line"><dt>{k.t}</dt><dd>{k.list.map((t) => <ToolChip key={t.name} t={t} />)}</dd></div>
-            ))}
-          </dl>
-        </section>
-      )}
 
       {me ? (
         <>
