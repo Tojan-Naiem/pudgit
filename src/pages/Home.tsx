@@ -54,7 +54,6 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
         <nav className="pillnav" aria-label="Main">
           <a className="on" href="#build">Build a guide</a>
           <a href="#crew">Your Pudgit</a>
-          <a href="#library">Ready guides</a>
           <a href="#inside">What's inside</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -82,6 +81,7 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
           <button className="btn" type="submit">Build my guide <span className="sq" /></button>
         </form>
         <p id="homeMsg" role="status" aria-live="polite">{msg}</p>
+        {recent.length > 0 && <RecentGuides recent={recent} onOpen={onOpen} onForget={onForget} />}
         <p className="note">
           Free · about a minute · written with Groq · saves as PDF ·{' '}
           <button type="button" className="eg" onClick={onExample}>see an example</button>
@@ -91,14 +91,12 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
         )}
       </section>
 
-      {recent.length > 0 && <RecentGuides recent={recent} onOpen={onOpen} onForget={onForget} />}
 
       <CrewPicker level={level} setLevel={setLevel} />
-      <Library onOpen={onOpenSaved} />
       <Inside />
       <HowItWorks />
       <Faq />
-      <Footer onStart={toTop} onExample={onExample} />
+      <Footer onStart={toTop} onExample={onExample} onOpenSaved={onOpenSaved} />
     </div>
   );
 }
@@ -107,66 +105,25 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
 
 function RecentGuides({ recent, onOpen, onForget }: { recent: Recent[]; onOpen: (n: string) => void; onForget: (n: string) => void }) {
   return (
-    <section className="wrap recent" aria-labelledby="recentH">
-      <h2 id="recentH">Your recent guides</h2>
-      <div className="rlist">
-        {recent.map((r) => {
-          const lvl = Math.min(4, Math.max(1, Math.round(r.d)));
-          return (
-            <div className="rcard glass" key={r.name}>
-              <button type="button" className="ropen" onClick={() => onOpen(r.name)}>
-                <Head lvl={lvl} size={30} />
-                <span className="rtext">
-                  <b>{r.name}</b>
-                  <small>{r.label || LVL[lvl]} · {r.d.toFixed(1)} of 4 · {new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small>
-                </span>
-              </button>
-              <button type="button" className="rx" aria-label={`Remove ${r.name} from recent guides`} onClick={() => onForget(r.name)}>×</button>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <div className="recent-mini" role="group" aria-label="Your recent guides">
+      <span className="rm-label">Recent</span>
+      {recent.map((r) => {
+        const lvl = Math.min(4, Math.max(1, Math.round(r.d)));
+        return (
+          <span className="rm" key={r.name}>
+            <button type="button" className="rm-open" onClick={() => onOpen(r.name)} title={`${r.label || LVL[lvl]} · ${r.d.toFixed(1)} of 4`}>
+              <Head lvl={lvl} size={18} /><span>{r.name}</span>
+            </button>
+            <button type="button" className="rm-x" aria-label={`Remove ${r.name} from recent guides`} onClick={() => onForget(r.name)}>×</button>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
 
-type LibItem = { slug: string; name: string; desc: string; lang: string | null; stars: number; d: number | null; label: string | null; issues: number; at: number | null };
-const fmtStars = (n: number) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n));
-
-/** Guides saved in the repo: real links (so search engines follow them), opened in-app on click. */
-function Library({ onOpen }: { onOpen: (name: string) => void }) {
-  const items = LIBRARY as LibItem[];
-  if (!items.length) return null;
-  return (
-    <section className="wrap lib" id="library" aria-labelledby="libH" data-reveal>
-      <div className="sec-head">
-        <h2 id="libH">Ready-made <span className="pix">guides</span></h2>
-        <p className="lead">Popular repos, already written, so there's no waiting. Each one sorts its open issues by Pudgit, so you can pick one today.</p>
-      </div>
-      <ul className="lib-grid">
-        {items.map((it) => {
-          const lvl = Math.min(4, Math.max(1, Math.round(it.d || 2)));
-          return (
-            <li key={it.slug}>
-              <a className="lcard glass" href={`/r/${it.slug}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(it.name); }}>
-                <span className="lc-top"><Head lvl={lvl} size={34} /><b>{it.name}</b></span>
-                <span className="lc-desc">{it.desc}</span>
-                <span className="lc-meta">
-                  {it.lang && <span>{it.lang}</span>}
-                  <span>★ {fmtStars(it.stars)}</span>
-                  {it.label && <span>{it.label}</span>}
-                  {it.issues > 0 && <span className="lc-iss">{it.issues} issues sorted</span>}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 
@@ -344,7 +301,8 @@ function Faq() {
   );
 }
 
-function Footer({ onStart, onExample }: { onStart: () => void; onExample: () => void }) {
+function Footer({ onStart, onExample, onOpenSaved }: { onStart: () => void; onExample: () => void; onOpenSaved: (name: string) => void }) {
+  const guides = LIBRARY as { slug: string; name: string }[];
   const [year] = useState(() => new Date().getFullYear());
   useEffect(() => { /* keep footer static */ }, []);
   return (
@@ -377,6 +335,11 @@ function Footer({ onStart, onExample }: { onStart: () => void; onExample: () => 
           </div>
           <nav className="cols" aria-label="Footer">
             <div><b>Product</b><a href="#build">Build a guide</a><button type="button" onClick={onExample}>Example guide</button><a href="#inside">What's inside</a><a href="#faq">FAQ</a></div>
+            {guides.length > 0 && (
+              <div><b>Ready-made guides</b>{guides.slice(0, 8).map((x) => (
+                <a key={x.slug} href={`/r/${x.slug}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpenSaved(x.name); }}>{x.name}</a>
+              ))}</div>
+            )}
             <div><b>The Pudgits</b>{CREW.map((c, i) => <a key={c.n} href="#crew"><Head lvl={i + 1} size={16} /> {c.n} · {LVL[i + 1]}</a>)}</div>
             <div><b>Project</b><a href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">GitHub repo</a><span>Data: GitHub API</span><span>Writing: Groq</span></div>
           </nav>

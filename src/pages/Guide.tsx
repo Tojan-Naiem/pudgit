@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
 import { IssuesChapter, type IssueRefresh } from '../components/Issues';
 import { StudyPlan, fitFor, readStudySub } from '../components/StudyPlan';
+import { ToolsPage } from '../components/Tools';
 import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText, studyPlan } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
@@ -15,7 +16,7 @@ type Props = {
   onRefreshIssues: () => void; issueRefresh: IssueRefresh;
 };
 
-const CHAPTERS = ['overview', 'levels', 'issues', 'skills', 'scale', 'history', 'team', 'topics', 'start'];
+const CHAPTERS = ['overview', 'levels', 'issues', 'skills', 'scale', 'history', 'team', 'tools', 'topics', 'start'];
 function readTab() {
   if (typeof window === 'undefined') return 'overview';
   const p = new URLSearchParams(location.search).get('part') || '';
@@ -99,6 +100,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
     { id: 'scale', t: 'Scalability', min: minutesFor(C) },
     { id: 'history', t: 'History', min: minutesFor(ai.years) },
     { id: 'team', t: 'Team', min: 1 },
+    { id: 'tools', t: 'Tools', min: 1 },
     { id: 'topics', t: 'Study plan', min: minutesFor(TP) },
     { id: 'start', t: 'First PR', min: minutesFor([CK, EX]) },
   ];
@@ -381,6 +383,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           </div>
           {next('team')}
         </Sec>
+        )}
+
+        {tab === 'tools' && (
+          <Sec id="tools" title={<>Tools you'll <span className="pix">use</span></>}
+            lead={<>What you'll have open while working on {name}: the languages, the build, CI, libraries and dev tools. Each one links to its official docs.</>}>
+            <ToolsPage g={g} />
+            {next('tools')}
+          </Sec>
         )}
 
         {tab === 'topics' && (
