@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/repo.js": { "maxDuration": 60 },
+    "api/guide.js": { "maxDuration": 60 }
+  }
+}
