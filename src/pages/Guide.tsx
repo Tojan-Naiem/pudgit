@@ -5,6 +5,7 @@ import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
 import { Mermaid } from '../components/Mermaid';
 import { HistoryStory } from '../components/HistoryChart';
+import { minutesFor, useProgress, useReadTracker } from '../lib/progress';
 
 type Props = {
   g: GuideData; parts: PartState; pill: string; level: number; setLevel: (n: number) => void;
@@ -47,6 +48,11 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const [copied, setCopied] = useState('Copy link');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [activeSec, setActiveSec] = useState('levels');
+  const [openLv, setOpenLv] = useState<number[]>([]);
+  const [allSkills, setAllSkills] = useState(false);
+  const [allTopics, setAllTopics] = useState(false);
+  const [histView, setHistView] = useState<'story' | 'table'>('story');
+  const prog = useProgress(name);
 
   useEffect(() => setChecks(loadChecks(name)), [name]);
   useEffect(() => {
@@ -69,7 +75,35 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const mx = Math.max(T.merged || 0, T.closedUnmerged || 0, T.openPRs || 0, 1), mi = Math.max(T.openIssues || 0, T.closedIssues || 0, 1);
   const peak = Y.reduce<typeof Y[number] | null>((m, y) => (!m || y.c > m.c ? y : m), null);
   const mine = level && L[level - 1];
+  const PLAN = [
+    { id: 'levels', t: 'Levels', min: minutesFor(L) },
+    { id: 'skills', t: 'Skills and build', min: minutesFor([S, A, U]) },
+    { id: 'scale', t: 'Scalability', min: minutesFor(C) },
+    { id: 'history', t: 'History', min: minutesFor(ai.years) },
+    { id: 'team', t: 'Team', min: 1 },
+    { id: 'topics', t: 'Study plan', min: minutesFor(TP) },
+    { id: 'start', t: 'First PR', min: minutesFor([CK, EX]) },
+  ];
+  const totalMin = PLAN.reduce((t, x) => t + x.min, 0);
+  const ckDone = CK.filter((_, i) => checks[i]).length;
+  const learnedN = prog.learned.filter((i) => i < TP.length).length;
+  const readN = PLAN.filter((x) => prog.read.includes(x.id)).length;
+  const doneN = readN + ckDone + learnedN, totalN = PLAN.length + CK.length + TP.length;
+  const pct = totalN ? Math.round((doneN / totalN) * 100) : 0;
+  const topicsSorted = TP.map((t, i) => ({ t, i })).sort((a, b) => (Number(a.t.level) || 0) - (Number(b.t.level) || 0));
+  const lvOpen = (n: number) => openLv.includes(n) || n === level || (!level && n === lvl);
+  const next = (id: string) => {
+    const k = PLAN.findIndex((x) => x.id === id), nx = PLAN[k + 1];
+    return (
+      <div className="next" data-end={id}>
+        {prog.read.includes(id) && <span className="read-ok">Read</span>}
+        {nx ? <a href={'#' + nx.id}>Next: {nx.t} <span aria-hidden="true">→</span></a> : <a href="#top">Back to top <span aria-hidden="true">↑</span></a>}
+      </div>
+    );
+  };
   const gap = level ? lvl - level : 0;
+
+  useReadTracker(PLAN.map((x) => x.id), prog.markRead, [g, name]);
 
   const row = (label: string, v: number | null, m: number, accent = false) => (
     <div><span>{label}</span><span className="t"><i className={accent ? 'a' : ''} style={{ width: `${((v || 0) / m) * 100}%` }} /></span><span>{fmt(v)}</span></div>
@@ -82,20 +116,23 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           <Logo onClick={onHome} />
           <nav className="secnav" aria-label="Guide sections">
             {[['levels', 'Levels'], ['skills', 'Skills'], ['arch', 'Architecture'], ['history', 'History'], ['team', 'Team'], ['topics', 'Topics'], ['start', 'Start']].map(([id, t]) => (
-              <a key={id} href={'#' + id} className={activeSec === id ? 'on' : ''}>{t}</a>
+              <a key={id} href={'#' + id} className={activeSec === id ? 'on' : ''}>{prog.read.includes(id === 'arch' ? 'skills' : id) && <i className="tick" aria-label="read" />}{t}</a>
             ))}
           </nav>
+          <a href="#plan" className="pchip" aria-label={`Your progress: ${pct} percent`}>
+            <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#DDD5CB" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke="#FF8A3D" strokeWidth="4" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} strokeLinecap="round" transform="rotate(-90 18 18)" /></svg>
+            <span>{pct}%</span>
+          </a>
           <div className="acts">
             <button className="btn sm line" type="button" onClick={copy}>{copied}</button>
-            <button className="btn sm line" type="button" onClick={onRegen}>Regenerate</button>
             <button className="btn sm" type="button" onClick={print}><span className="sq" />Save as PDF</button>
           </div>
         </div>
       </div>
 
       <main className="wrap">
-        <section className="ghero">
-          <p className="meta">{meta?.demo ? 'Example guide' : 'Contribution guide · written by Groq'}{when ? ' · ' + when : ''}</p>
+        <section className="ghero" id="top">
+          <p className="meta">{meta?.demo ? 'Example guide' : 'Contribution guide · written by Groq'}{when ? ' · ' + when : ''} · about {totalMin} min to read · <button type="button" className="linkish inline" onClick={onRegen}>Regenerate</button></p>
           <h1>{name}</h1>
           {pill && <div className="pill glass" role="status"><i className={pill.includes('failed') ? 'stop' : ''} /><span>{pill}</span></div>}
           <p className="sum">{ai.summary || ctx.desc}</p>
@@ -117,6 +154,21 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           </div>
 
           <YourPath level={level} setLevel={setLevel} mine={mine || null} gap={gap} name={name} repoLvl={lvl} />
+
+          <div className="plan glass" id="plan">
+            <div className="plan-top">
+              <div><b>Your progress</b><small>{doneN} of {totalN} done · parts you read, topics you learn and checklist steps all count</small></div>
+              {doneN > 0 && <button type="button" className="linkish" onClick={() => { prog.reset(); setChecks({}); saveChecks(name, {}); }}>Start over</button>}
+            </div>
+            <div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
+            <ol className="plan-list">
+              {PLAN.map((x, i) => (
+                <li key={x.id} className={prog.read.includes(x.id) ? 'done' : ''}>
+                  <a href={'#' + x.id}><span className="pn">{prog.read.includes(x.id) ? '✓' : i + 1}</span><span className="pt">{x.t}</span><span className="pm">{x.min} min</span></a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <Sec id="levels" title={<>Meet your <span className="pix">level</span></>}
@@ -129,15 +181,22 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                   <div key={i} className={'glass' + (n === lvl ? ' hi' : '') + (n === level ? ' mine' : '')}>
                     <div className="who"><Head lvl={n} /><div><b>{c.n}{n === level && <i className="me">You</i>}</b><small>{l.name || LVL[n]}{n === lvl ? ' · most work is here' : ''}</small></div></div>
                     <p className="fit">{l.fit}</p>
-                    <div><h4>You can</h4><ul>{(l.canDo || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
                     <div><h4>Try first</h4><ul>{(l.tasks || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
-                    <div><h4>Skills</h4><p className="sk-list">{(l.skills || []).map((s, k) => <span key={k}>{s.s} <span className="muted">· {LVL[s.l] || s.l}</span></span>)}</p></div>
-                    <div className="where" style={{ background: c.bg }}>{(l.where || []).map((w, k) => <code key={k}>{w}</code>)}</div>
+                    {lvOpen(n) ? (
+                      <>
+                        <div><h4>You can</h4><ul>{(l.canDo || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
+                        <div><h4>Skills</h4><p className="sk-list">{(l.skills || []).map((s, k) => <span key={k}>{s.s} <span className="muted">· {LVL[s.l] || s.l}</span></span>)}</p></div>
+                        <div className="where" style={{ background: c.bg }}>{(l.where || []).map((w, k) => <code key={k}>{w}</code>)}</div>
+                      </>
+                    ) : (
+                      <button type="button" className="more" aria-expanded="false" onClick={() => setOpenLv([...openLv, n])}>Show what {c.n} can do</button>
+                    )}
                   </div>
                 );
               })}
             </div>
           ) : <Pending part="core" parts={parts} />}
+          {next('levels')}
         </Sec>
 
         <section className="s" id="skills">
@@ -145,13 +204,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             <div className="sk">
               <h2>Skills, and how deep</h2>
               <p className="lead">How far each skill needs to go, and whether you need it at all.</p>
-              {S.length ? S.map((s, i) => (
+              {S.length ? (allSkills ? S : S.slice(0, 5)).map((s, i) => (
                 <div className="skr" key={i}>
                   <span className="nm">{s.name}</span><Meter l={Number(s.level) || 0} />
                   <span className={'nec ' + s.nec}>{necL[s.nec] || s.nec}</span>
                   <p>{s.why}{s.where && <> <code>{s.where}</code></>}</p>
                 </div>
               )) : <Pending part="core" parts={parts} />}
+              {S.length > 5 && <button type="button" className="more" aria-expanded={allSkills} onClick={() => setAllSkills(!allSkills)}>{allSkills ? 'Show fewer skills' : `Show all ${S.length} skills`}</button>}
             </div>
             <div className="archc glass" id="arch">
               <h2>How it's built</h2>
@@ -181,6 +241,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             </div>
           )}
           {!!ctx.files?.found?.length && <div className="found"><span className="muted">Found in the repo:</span>{ctx.files.found.map((x) => <span key={x}>{x}</span>)}</div>}
+          {next('skills')}
         </section>
 
         <Sec id="scale" title={<>Does it <span className="pix">scale</span>?</>} lead="How it handles more load, and how easy the code is to grow.">
@@ -190,6 +251,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
               <ul>{(C.reasons || []).map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           ) : <Pending part="arch" parts={parts} />}
+          {next('scale')}
         </Sec>
 
         <Sec id="history" title={<>{Y.length} years, <span className="pix">year by year</span></>}
@@ -197,10 +259,22 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           {!ai.years && parts.years && <Pending part="years" parts={parts} />}
           {Y.length ? (
             <>
-              <HistoryStory years={Y} briefs={ai.years} />
+              <div className="seg" role="group" aria-label="History view">
+                <button type="button" aria-pressed={histView === 'story'} onClick={() => setHistView('story')}>Scroll story</button>
+                <button type="button" aria-pressed={histView === 'table'} onClick={() => setHistView('table')}>Table</button>
+              </div>
+              {histView === 'story' ? <HistoryStory years={Y} briefs={ai.years} /> : (
+                <div className="htable glass">
+                  <table>
+                    <thead><tr><th>Year</th><th>Commits</th><th>People</th><th>New</th><th>Releases</th><th>What happened</th></tr></thead>
+                    <tbody>{Y.map((y) => { const b = (ai.years || []).find((x) => x.y === y.y); return <tr key={y.y}><td><b>{y.y}</b></td><td>{fmt(y.c)}</td><td>{fmt(y.a)}</td><td>{fmt(y.n)}</td><td>{fmt(y.r)}</td><td>{b?.t && <b>{b.t}. </b>}{b?.b}</td></tr>; })}</tbody>
+                  </table>
+                </div>
+              )}
               <p className="src">{ctx.sources}</p>
             </>
           ) : <p className="muted">{ctx.statsPending ? 'GitHub is still preparing the history numbers for this repo. Press Regenerate in a minute.' : 'No history numbers for this repo.'}</p>}
+          {next('history')}
         </Sec>
 
         <Sec id="team" title={<>Who keeps it <span className="pix">alive</span></>} lead="How concentrated the work is, who the long-term people are, and how busy the review queue is.">
@@ -231,15 +305,16 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             <div className="glass"><h3>Pull requests{rate != null ? ` · ${rate}% merged` : ''}</h3><div className="hb">{row('Merged', T.merged, mx, true)}{row('Closed, not merged', T.closedUnmerged, mx)}{row('Open', T.openPRs, mx)}</div></div>
             <div className="glass"><h3>Issues</h3><div className="hb">{row('Closed', T.closedIssues, mi)}{row('Open', T.openIssues, mi, true)}{row('Good first issue', T.gfi, mi)}{row('Help wanted', T.help, mi)}</div></div>
           </div>
+          {next('team')}
         </Sec>
 
-        <Sec id="topics" title={<>What to <span className="pix">study</span></>} lead="Each topic this repo leans on, in a few lines, with a small drawing and deeper resources.">
+        <Sec id="topics" title={<>Your study <span className="pix">plan</span></>} lead="The topics this repo leans on, easiest first. Tick each one when you feel you've got it.">
           {TP.length ? (
             <>
               <div className="tp">
-                {TP.map((t, i) => (
-                  <div className="glass" key={i}>
-                    <span className="tlvl"><Meter l={Number(t.level) || 0} width={64} />{LVL[t.level]}</span>
+                {(allTopics ? topicsSorted : topicsSorted.slice(0, 3)).map(({ t, i }, k) => (
+                  <div className={'glass' + (prog.learned.includes(i) ? ' learned' : '')} key={i}>
+                    <span className="tlvl"><span className="step pix">{k + 1}</span><Meter l={Number(t.level) || 0} width={64} />{LVL[t.level]}</span>
                     <h3>{t.name}</h3>
                     {t.mermaid && <Mermaid code={t.mermaid} />}
                     <p>{t.explain}</p>
@@ -249,15 +324,21 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                         return <li key={k}>{u ? <a href={u} rel="noopener" target="_blank">{r.t}</a> : r.t}<span>{r.k}</span></li>;
                       })}
                     </ul>
+                    <label className="learn"><input type="checkbox" checked={prog.learned.includes(i)} onChange={() => prog.toggleLearned(i)} /><span>I've learned this</span></label>
                   </div>
                 ))}
               </div>
+              {TP.length > 3 && <button type="button" className="more" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>{allTopics ? 'Show fewer topics' : `Show all ${TP.length} topics`}</button>}
               <p className="src">Resource links are suggested by the AI. Open each one before you commit time to it.</p>
             </>
           ) : <Pending part="topics" parts={parts} />}
+          {next('topics')}
         </Sec>
 
-        <Sec id="start" title={<>Start <span className="pix">here</span></>} lead="Tick these off before your first pull request.">
+        <Sec id="start" title={<>Start <span className="pix">here</span></>} lead={CK.length ? `Tick these off before your first pull request. ${ckDone} of ${CK.length} done.` : 'Tick these off before your first pull request.'}>
+          {CK.length > 0 && ckDone === CK.length && (
+            <div className="ready-note glass" role="status"><Head lvl={level || 3} size={40} /><p><b>You're ready for your first pull request.</b> Keep it small, link the issue, and expect a review conversation. That's normal.</p></div>
+          )}
           <div className="ck">
             <div>
               {CK.length ? CK.map((c, i) => (
@@ -272,6 +353,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
               {EX.length ? EX.map((e, i) => <div key={i}><b>{e.t}.</b> {e.b}</div>) : <Pending part="core" parts={parts} />}
             </div>
           </div>
+          {next('start')}
         </Sec>
 
         <div className="ready">
