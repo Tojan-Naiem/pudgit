@@ -20,7 +20,11 @@ export type Extra = Record<string, unknown> & { fileCount?: number };
 
 export type Level = { name: string; fit: string; canDo: string[]; tasks: string[]; skills: { s: string; l: number }[]; where: string[] };
 export type Skill = { name: string; level: number; nec: 'yes' | 'partly' | 'no'; why: string; where: string };
-export type Topic = { name: string; level: number; explain: string; mermaid?: string; res: { t: string; u: string; k: string }[] };
+export type Topic = {
+  name: string; level: number; explain: string; mermaid?: string; res: { t: string; u: string; k: string }[];
+  /** Added with the phased study plan; older guides may not have them. */
+  phase?: number; hours?: number; why?: string; inRepo?: { p: string; r: string }[]; pitfalls?: string; check?: string;
+};
 export type AI = Partial<{
   difficulty: number; difficultyLabel: string; summary: string; levels: Level[]; skills: Skill[];
   arch: { overview: string; mermaid: string; modules: { p: string; r: string }[] };

@@ -81,7 +81,7 @@ check before merging.
 2. Settings, then Environment Variables:
    - `GROQ_API_KEY`: from console.groq.com
    - `GITHUB_TOKEN`: a fine-grained token with public-repo read access
-   - `SITE_URL`: your final address, for example `https://pudgit.dev` (used for canonical
+   - `SITE_URL`: your final address, `https://pudgit.tech` (used for canonical
      links, the sitemap and social cards; defaults to the Vercel production URL)
    - optional `GROQ_MODEL` (default `openai/gpt-oss-120b`)
 3. Redeploy.

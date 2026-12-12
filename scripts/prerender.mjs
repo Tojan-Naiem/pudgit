@@ -11,7 +11,7 @@ const dist = path.join(root, 'dist');
 
 const site = (process.env.SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL && 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL)
-  || 'https://pudgit.vercel.app').replace(/\/$/, '');
+  || 'https://pudgit.tech').replace(/\/$/, '');
 
 const { render, jsonLd, guideHead } = await import(pathToFileURL(path.join(root, 'dist-ssr', 'entry-server.js')).href);
 
