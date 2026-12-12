@@ -12,6 +12,13 @@ type Props = {
   onHome: () => void; onRegen: () => void; onAgain: () => void;
 };
 
+const CHAPTERS = ['overview', 'levels', 'skills', 'scale', 'history', 'team', 'topics', 'start'];
+function readTab() {
+  if (typeof window === 'undefined') return 'overview';
+  const p = new URLSearchParams(location.search).get('part') || '';
+  return CHAPTERS.includes(p) ? p : 'overview';
+}
+
 const necL: Record<string, string> = { yes: 'Must have', partly: 'Some areas', no: 'Not needed' };
 
 function Meter({ l, max = 4, width }: { l: number; max?: number; width?: number }) {
@@ -47,7 +54,8 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const pos = Math.max(4, Math.min(96, ((d - 0.5) / 4) * 100));
   const [copied, setCopied] = useState('Copy link');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
-  const [activeSec, setActiveSec] = useState('levels');
+  const [tab, setTabState] = useState<string>(() => readTab());
+  useEffect(() => { document.querySelector('.chapters button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [tab]);
   const [openLv, setOpenLv] = useState<number[]>([]);
   const [allSkills, setAllSkills] = useState(false);
   const [allTopics, setAllTopics] = useState(false);
@@ -56,11 +64,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
   useEffect(() => setChecks(loadChecks(name)), [name]);
   useEffect(() => {
-    const ids = ['levels', 'skills', 'arch', 'history', 'team', 'topics', 'start'];
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActiveSec(e.target.id)), { rootMargin: '-30% 0px -60% 0px' });
-    ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, [g]);
+    const onPop = () => setTabState(readTab());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const copy = async () => {
     const u = `${location.origin}${location.pathname}?repo=${encodeURIComponent(name)}`;
@@ -76,6 +83,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const peak = Y.reduce<typeof Y[number] | null>((m, y) => (!m || y.c > m.c ? y : m), null);
   const mine = level && L[level - 1];
   const PLAN = [
+    { id: 'overview', t: 'Overview', min: 1 },
     { id: 'levels', t: 'Levels', min: minutesFor(L) },
     { id: 'skills', t: 'Skills and build', min: minutesFor([S, A, U]) },
     { id: 'scale', t: 'Scalability', min: minutesFor(C) },
@@ -92,18 +100,28 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const pct = totalN ? Math.round((doneN / totalN) * 100) : 0;
   const topicsSorted = TP.map((t, i) => ({ t, i })).sort((a, b) => (Number(a.t.level) || 0) - (Number(b.t.level) || 0));
   const lvOpen = (n: number) => openLv.includes(n) || n === level || (!level && n === lvl);
+  const idx = Math.max(0, PLAN.findIndex((x) => x.id === tab));
+  const go = (id: string) => {
+    setTabState(id);
+    const u = new URL(location.href);
+    u.searchParams.set('part', id);
+    history.pushState(null, '', u.pathname + u.search + u.hash);
+    document.getElementById('gtop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const next = (id: string) => {
-    const k = PLAN.findIndex((x) => x.id === id), nx = PLAN[k + 1];
+    const k = PLAN.findIndex((x) => x.id === id), pv = PLAN[k - 1], nx = PLAN[k + 1];
     return (
       <div className="next" data-end={id}>
-        {prog.read.includes(id) && <span className="read-ok">Read</span>}
-        {nx ? <a href={'#' + nx.id}>Next: {nx.t} <span aria-hidden="true">→</span></a> : <a href="#top">Back to top <span aria-hidden="true">↑</span></a>}
+        {pv ? <button type="button" className="prev" onClick={() => go(pv.id)}><span aria-hidden="true">←</span> {pv.t}</button> : <span />}
+        <span className="next-mid">{prog.read.includes(id) && <span className="read-ok">Read</span>}</span>
+        {nx ? <button type="button" className="nx" onClick={() => go(nx.id)}>Next: {nx.t} <span aria-hidden="true">→</span></button>
+          : <button type="button" className="nx" onClick={() => go('overview')}>Back to overview</button>}
       </div>
     );
   };
   const gap = level ? lvl - level : 0;
 
-  useReadTracker(PLAN.map((x) => x.id), prog.markRead, [g, name]);
+  useReadTracker(PLAN.map((x) => x.id), prog.markRead, [g, name, tab]);
 
   const row = (label: string, v: number | null, m: number, accent = false) => (
     <div><span>{label}</span><span className="t"><i className={accent ? 'a' : ''} style={{ width: `${((v || 0) / m) * 100}%` }} /></span><span>{fmt(v)}</span></div>
@@ -114,12 +132,8 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
       <div className="gbar">
         <div className="wrap">
           <Logo onClick={onHome} />
-          <nav className="secnav" aria-label="Guide sections">
-            {[['levels', 'Levels'], ['skills', 'Skills'], ['arch', 'Architecture'], ['history', 'History'], ['team', 'Team'], ['topics', 'Topics'], ['start', 'Start']].map(([id, t]) => (
-              <a key={id} href={'#' + id} className={activeSec === id ? 'on' : ''}>{prog.read.includes(id === 'arch' ? 'skills' : id) && <i className="tick" aria-label="read" />}{t}</a>
-            ))}
-          </nav>
-          <a href="#plan" className="pchip" aria-label={`Your progress: ${pct} percent`}>
+          <span className="gname">{name}</span>
+          <a href="#plan" onClick={(e) => { e.preventDefault(); go('overview'); }} className="pchip" aria-label={`Your progress: ${pct} percent`}>
             <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#DDD5CB" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke="#FF8A3D" strokeWidth="4" strokeDasharray={`${(pct / 100) * 94.2} 94.2`} strokeLinecap="round" transform="rotate(-90 18 18)" /></svg>
             <span>{pct}%</span>
           </a>
@@ -130,7 +144,22 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
         </div>
       </div>
 
-      <main className="wrap">
+      <div className="wrap gshell" id="gtop">
+        <aside className="chapters" aria-label="Guide chapters">
+          <div className="ch-head"><b>{name}</b><small>{doneN} of {totalN} done · {totalMin} min</small><div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div></div>
+          <ol>
+            {PLAN.map((x, i) => (
+              <li key={x.id}>
+                <button type="button" className={(tab === x.id ? 'on ' : '') + (prog.read.includes(x.id) ? 'done' : '')} aria-current={tab === x.id ? 'page' : undefined} onClick={() => go(x.id)}>
+                  <span className="pn">{prog.read.includes(x.id) ? '✓' : i + 1}</span><span className="pt">{x.t}</span><span className="pm">{x.min}m</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      <main className="gmain">
+        <p className="chap">Part {idx + 1} of {PLAN.length} · {PLAN[idx].t} · about {PLAN[idx].min} min</p>
+        {tab === 'overview' && (<>
         <section className="ghero" id="top">
           <p className="meta">{meta?.demo ? 'Example guide' : 'Contribution guide · written by Groq'}{when ? ' · ' + when : ''} · about {totalMin} min to read · <button type="button" className="linkish inline" onClick={onRegen}>Regenerate</button></p>
           <h1>{name}</h1>
@@ -161,17 +190,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
               {doneN > 0 && <button type="button" className="linkish" onClick={() => { prog.reset(); setChecks({}); saveChecks(name, {}); }}>Start over</button>}
             </div>
             <div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
-            <ol className="plan-list">
-              {PLAN.map((x, i) => (
-                <li key={x.id} className={prog.read.includes(x.id) ? 'done' : ''}>
-                  <a href={'#' + x.id}><span className="pn">{prog.read.includes(x.id) ? '✓' : i + 1}</span><span className="pt">{x.t}</span><span className="pm">{x.min} min</span></a>
-                </li>
-              ))}
-            </ol>
+            <p className="plan-hint">Read the chapters in order, or jump around with the menu. Each one ends with a link to the next.</p>
           </div>
+          {next('overview')}
         </section>
+        </>)}
 
-        <Sec id="levels" title={<>Meet your <span className="pix">level</span></>}
+        {tab === 'levels' && (
+<Sec id="levels" title={<>Meet your <span className="pix">level</span></>}
           lead={<>Each Pudgit shows what you can do in {name} and where to start. The orange one is where most real contributions happen.</>}>
           {L.length ? (
             <div className="lv">
@@ -198,8 +224,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           ) : <Pending part="core" parts={parts} />}
           {next('levels')}
         </Sec>
+        )}
 
-        <section className="s" id="skills">
+        {tab === 'skills' && (
+<section className="s" id="skills">
           <div className="sk2">
             <div className="sk">
               <h2>Skills, and how deep</h2>
@@ -243,8 +271,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           {!!ctx.files?.found?.length && <div className="found"><span className="muted">Found in the repo:</span>{ctx.files.found.map((x) => <span key={x}>{x}</span>)}</div>}
           {next('skills')}
         </section>
+        )}
 
-        <Sec id="scale" title={<>Does it <span className="pix">scale</span>?</>} lead="How it handles more load, and how easy the code is to grow.">
+        {tab === 'scale' && (
+<Sec id="scale" title={<>Does it <span className="pix">scale</span>?</>} lead="How it handles more load, and how easy the code is to grow.">
           {C?.score ? (
             <div className="sc glass">
               <div><div className="big">{Math.round(C.score)}<small> / 5</small></div><div style={{ maxWidth: 240, marginTop: 10 }}><Meter l={Math.round(C.score)} max={5} /></div><p className="verdict">{C.verdict}</p></div>
@@ -253,8 +283,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           ) : <Pending part="arch" parts={parts} />}
           {next('scale')}
         </Sec>
+        )}
 
-        <Sec id="history" title={<>{Y.length} years, <span className="pix">year by year</span></>}
+        {tab === 'history' && (
+<Sec id="history" title={<>{Y.length} years, <span className="pix">year by year</span></>}
           lead={<>Scroll through the project's life. The chart fills in as each year passes.{peak ? ` The busiest year was ${peak.y}.` : ''}</>}>
           {!ai.years && parts.years && <Pending part="years" parts={parts} />}
           {Y.length ? (
@@ -276,8 +308,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           ) : <p className="muted">{ctx.statsPending ? 'GitHub is still preparing the history numbers for this repo. Press Regenerate in a minute.' : 'No history numbers for this repo.'}</p>}
           {next('history')}
         </Sec>
+        )}
 
-        <Sec id="team" title={<>Who keeps it <span className="pix">alive</span></>} lead="How concentrated the work is, who the long-term people are, and how busy the review queue is.">
+        {tab === 'team' && (
+<Sec id="team" title={<>Who keeps it <span className="pix">alive</span></>} lead="How concentrated the work is, who the long-term people are, and how busy the review queue is.">
           <div className="tm">
             <div className="dark"><div className="n">{fmt(tm.busAll)}</div><span>All-time bus factor: people who wrote half of all commits.</span></div>
             <div className="glass"><div className="n">{fmt(tm.busRecent)}</div><span>Bus factor since {tm.recentFrom}.</span></div>
@@ -307,8 +341,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           </div>
           {next('team')}
         </Sec>
+        )}
 
-        <Sec id="topics" title={<>Your study <span className="pix">plan</span></>} lead="The topics this repo leans on, easiest first. Tick each one when you feel you've got it.">
+        {tab === 'topics' && (
+<Sec id="topics" title={<>Your study <span className="pix">plan</span></>} lead="The topics this repo leans on, easiest first. Tick each one when you feel you've got it.">
           {TP.length ? (
             <>
               <div className="tp">
@@ -334,8 +370,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           ) : <Pending part="topics" parts={parts} />}
           {next('topics')}
         </Sec>
+        )}
 
-        <Sec id="start" title={<>Start <span className="pix">here</span></>} lead={CK.length ? `Tick these off before your first pull request. ${ckDone} of ${CK.length} done.` : 'Tick these off before your first pull request.'}>
+        {tab === 'start' && (
+<Sec id="start" title={<>Start <span className="pix">here</span></>} lead={CK.length ? `Tick these off before your first pull request. ${ckDone} of ${CK.length} done.` : 'Tick these off before your first pull request.'}>
           {CK.length > 0 && ckDone === CK.length && (
             <div className="ready-note glass" role="status"><Head lvl={level || 3} size={40} /><p><b>You're ready for your first pull request.</b> Keep it small, link the issue, and expect a review conversation. That's normal.</p></div>
           )}
@@ -355,8 +393,9 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           </div>
           {next('start')}
         </Sec>
+        )}
 
-        <div className="ready">
+        {tab === 'start' && <div className="ready">
           <div>
             <h2 className="pix">Ready, {level ? CREW[level - 1].n : 'Forky'}?</h2>
             <p>{CK.length ? CK.slice(0, 2).join(' · ') : 'Read the contributing rules, branch, add a test, open a small PR.'}</p>
@@ -365,13 +404,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             <button className="btn" type="button" onClick={print}>Save as PDF</button>
             <button className="btn line" type="button" onClick={onAgain}>Try another repo</button>
           </div>
-        </div>
+        </div>}
         <p className="gfoot">
           {meta?.demo
             ? 'Example guide. Numbers come from the real git history and GitHub search; the written parts were prepared by hand for this example.'
             : `Written by Groq${meta?.model ? ' (' + meta.model + ')' : ''} from GitHub data${when ? ' on ' + when : ''}. AI text can be wrong, so check facts and links against the repo before relying on them.`}
         </p>
       </main>
+      </div>
     </div>
   );
 }

@@ -473,3 +473,44 @@ footer.big{position:relative;margin-top:130px;overflow:hidden;padding-top:90px;m
 .lv{align-items:start}
 .lv .more{margin-top:4px}
 .linkish.inline{min-height:0;padding:0;font-size:inherit;color:inherit}
+
+/* ===================== Guide as chapters ===================== */
+.gname{flex:1;font-weight:600;font-size:15px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px}
+.gshell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:44px;align-items:start;padding-top:30px;padding-bottom:20px}
+.chapters{position:sticky;top:92px;max-height:calc(100vh - 110px);overflow:auto}
+.ch-head{padding:4px 4px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.ch-head b{display:block;font-size:15px;overflow-wrap:anywhere}.ch-head small{color:var(--soft);font-size:13px}
+.ch-head .plan-bar{margin:10px 0 0}
+.chapters ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.chapters button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:12px;background:none;cursor:pointer;text-align:left;font-size:15px;min-height:44px;color:var(--ink)}
+.chapters button:hover{background:rgba(20,18,16,.05)}
+.chapters button.on{background:#fff;box-shadow:0 0 0 1.5px var(--apricot) inset;font-weight:600}
+.chapters .pn{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#fff;border:1px solid var(--line)}
+.chapters button.done .pn{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.chapters button.on .pn{border-color:var(--apricot)}
+.chapters .pm{margin-left:auto;font-size:12px;color:var(--soft);font-weight:400}
+.gmain{min-width:0}
+.chap{margin:0 0 6px;font-size:14px;color:var(--soft)}
+.gmain .ghero{padding-top:0}
+.gmain section.s{padding-top:6px}
+.gmain .ghero h1{font-size:clamp(36px,6vw,84px)}
+.next{justify-content:space-between}
+.next button{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:500;min-height:44px;cursor:pointer;font-size:15px}
+.next button:hover{border-color:var(--apricot)}
+.next .nx{background:var(--ink);color:var(--cream);border-color:var(--ink)}.next .nx:hover{background:#2a2420}
+.next-mid{flex:1;display:flex;justify-content:center}
+.plan-hint{margin:8px 0 0;font-size:14px;color:var(--soft)}
+@media(max-width:900px){
+  .gshell{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:12px}
+  .chapters{position:sticky;top:0;z-index:15;max-height:none;overflow:visible;background:rgba(244,241,236,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);margin-inline:-16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+  .ch-head{display:none}
+  .chapters ol{flex-direction:row;overflow-x:auto;gap:6px;scroll-snap-type:x proximity}
+  .chapters li{flex:none;scroll-snap-align:start}
+  .chapters button{width:auto;padding:8px 12px;white-space:nowrap}
+  .chapters .pm{display:none}
+  .gname{display:none}
+}
+@media print{.chapters,.chap{display:none!important}}
+
+.gmain .lv{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:620px){.gmain .lv{grid-template-columns:minmax(0,1fr)}}
