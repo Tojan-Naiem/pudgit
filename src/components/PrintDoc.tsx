@@ -1,5 +1,5 @@
 import type { GuideData } from '../types';
-import { CREW, LVL, ageOf, dateText, difficultyOf, fmt, issuePicks, mergeRate, safeUrl, studyPlan } from '../lib/util';
+import { CREW, LVL, ageOf, dateText, difficultyOf, fmt, issuePicks, mergeRate, safeUrl, studyPlan, TOOL_KINDS, toolsFor } from '../lib/util';
 import { TinyFace } from './Pudgits';
 import { Mermaid } from './Mermaid';
 import { StaticHistoryChart } from './HistoryChart';
@@ -133,22 +133,32 @@ export function PrintDoc({ g }: { g: GuideData }) {
     ),
   });
   const plan = studyPlan(TP);
-  if (TP.length) sections.push({
+  const tools = toolsFor(g), AR = ai.areas || [];
+  if (TP.length || tools.length) sections.push({
     title: 'Study plan', body: (
       <>
-        <p className="muted">{plan.count} topics in {plan.phases.length} phases, about {plan.hours} hours in total. Learn them in this order; each phase builds on the one before.</p>
+        {!!tools.length && <><h3>Tools you'll use</h3><table className="meta"><tbody>
+          {TOOL_KINDS.map((k) => ({ ...k, list: tools.filter((t) => t.kind === k.k) })).filter((k) => k.list.length).map((k) => (
+            <tr key={k.k}><td>{k.t}</td><td>{k.list.map((t) => t.name + (t.use ? ` (${t.use})` : '')).join(' · ')}</td></tr>
+          ))}
+        </tbody></table></>}
+        {!!AR.length && <><h3>The big subjects</h3><table className="meta"><tbody>
+          {AR.map((a, k) => <tr key={k}><td>{a.name}</td><td>{a.why}{a.res ? <span className="muted"> Read: {a.res.t}</span> : null}</td></tr>)}
+        </tbody></table></>}
+        <h3>Topics, in order</h3>
+        <p className="muted">{plan.count} topics, about {plan.hours} hours in total.</p>
         <table className="meta"><tbody>
-          {plan.phases.map((p) => <tr key={p.n}><td>Phase {p.n} · {p.t}</td><td>{p.list.map((x) => `${x.step}. ${x.t.name}`).join(' · ')} <span className="muted">(~{p.hours} h)</span></td></tr>)}
+          {plan.phases.flatMap((p) => p.list).map((x) => <tr key={x.i}><td>{x.step}. {x.t.name}</td><td>{x.t.what || x.t.explain.split(/(?<=\.)\s/)[0]} <span className="muted">({LVL[x.level]}, ~{x.hours} h)</span></td></tr>)}
         </tbody></table>
         {plan.phases.map((p) => p.list.map(({ t, i, level, hours, step }) => (
           <div className="topic" key={i}>
             <h3>{step}. {t.name} <span className="muted small" style={{ fontWeight: 400 }}>· Phase {p.n} · {LVL[level]} {dots(level)} · ~{hours} h</span></h3>
-            {t.why && <p><i>{t.why}</i></p>}
+            {t.what && <p><i>{t.what}</i></p>}
             <p>{t.explain}</p>
             {t.mermaid && <figure className="fig"><Mermaid code={t.mermaid} className="pfig" /></figure>}
             {!!t.inRepo?.length && <><p className="muted" style={{ margin: 0 }}>Where to read it:</p><ul>{t.inRepo.map((r, k) => <li key={k}><code>{r.p}</code> · {r.r}</li>)}</ul></>}
             {t.pitfalls && <p><b>Watch out.</b> {t.pitfalls}</p>}
-            {t.check && <p><b>Check yourself.</b> {t.check}</p>}
+            {t.check && <p><b>Try this.</b> {t.check}</p>}
             {!!t.res?.length && <><p className="muted" style={{ margin: 0 }}>Resources:</p><ul>{t.res.map((r, k) => <li key={k}>{r.t} <span className="muted">({r.k})</span><br /><code>{safeUrl(r.u)}</code></li>)}</ul></>}
           </div>
         )))}

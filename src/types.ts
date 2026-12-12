@@ -24,13 +24,18 @@ export type Topic = {
   name: string; level: number; explain: string; mermaid?: string; res: { t: string; u: string; k: string }[];
   /** Added with the phased study plan; older guides may not have them. */
   phase?: number; hours?: number; why?: string; inRepo?: { p: string; r: string }[]; pitfalls?: string; check?: string;
+  /** One plain sentence defining the concept. */
+  what?: string;
 };
+export type ToolKind = 'Language' | 'Build' | 'Test' | 'CI' | 'Library' | 'Tool';
+export type Tool = { name: string; kind: ToolKind; use?: string };
+export type Area = { name: string; why: string; topics?: string[]; res?: { t: string; u: string; k?: string } };
 export type AI = Partial<{
   difficulty: number; difficultyLabel: string; summary: string; levels: Level[]; skills: Skill[];
   arch: { overview: string; mermaid: string; modules: { p: string; r: string }[] };
   setup: { build: string; test: string; ci: string; first: string; hw: string; steps: string[] };
   scal: { score: number; verdict: string; reasons: string[] };
-  topics: Topic[]; issues: IssuePick[]; years: { y: number; t: string; b: string }[]; checklist: string[]; extras: { t: string; b: string }[];
+  topics: Topic[]; tools: Tool[]; areas: Area[]; issues: IssuePick[]; years: { y: number; t: string; b: string }[]; checklist: string[]; extras: { t: string; b: string }[];
 }>;
 export type Meta = { at: number; model?: string; demo?: boolean; saved?: boolean };
 export type GuideData = { ctx: Ctx; ai: AI; meta?: Meta };

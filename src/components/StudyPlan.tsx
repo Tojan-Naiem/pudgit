@@ -1,107 +1,168 @@
-import type { Topic } from '../types';
-import { LVL, safeUrl, studyPlan } from '../lib/util';
+import { useState } from 'react';
+import type { GuideData, Tool } from '../types';
+import { LVL, PHASES, TOOL_KINDS, iconUrl, safeUrl, studyPlan, toolsFor } from '../lib/util';
 import { Mermaid } from './Mermaid';
 
-function Meter({ l }: { l: number }) {
+/* The study plan chapter, broad to specific:
+   1. the tools you'll touch, 2. the big subjects behind the code, 3. the topics, one row each,
+   with the details (design, files, exercise) opened only when you want them. */
+
+function Dots({ l }: { l: number }) {
+  return <span className="meter sm" aria-label={`${LVL[l]}, ${l} of 4`}>{[1, 2, 3, 4].map((k) => <i key={k} className={k <= l ? 'f' : ''} />)}</span>;
+}
+
+function Logo({ name }: { name: string }) {
+  const [bad, setBad] = useState(false);
+  const src = iconUrl(name);
+  if (bad || !src) return <span className="tl-ini" aria-hidden="true">{name.replace(/[^A-Za-z0-9+#]/g, '').slice(0, 2)}</span>;
+  return <img src={src} alt="" width={26} height={26} loading="lazy" onError={() => setBad(true)} />;
+}
+
+function Tools({ tools }: { tools: Tool[] }) {
+  const order = TOOL_KINDS.map((k) => k.k);
+  const sorted = [...tools].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const label = (k: Tool['kind']) => TOOL_KINDS.find((x) => x.k === k)?.one || k;
   return (
-    <span className="meter" style={{ width: 64 }} aria-label={`${l} of 4`}>
-      {[1, 2, 3, 4].map((k) => <i key={k} className={(k <= l ? 'f' : '') + (k === l ? ' t' : '')} />)}
-    </span>
+    <section className="sp-block" aria-labelledby="sp-tools">
+      <h3 id="sp-tools" className="sp-h">Tools you'll use</h3>
+      <p className="sp-sub">What you'll have open while working on this repo.</p>
+      <ul className="tl-list">
+        {sorted.map((t) => (
+          <li key={t.name} className="tl glass">
+            <span className="tl-logo"><Logo name={t.name} /></span>
+            <span className="tl-txt"><span className={'tl-k k-' + t.kind.toLowerCase()}>{label(t.kind)}</span><b>{t.name}</b>{t.use && <small>{t.use}</small>}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** The study plan: a map of the phases, then one card per topic with its design diagram. */
-export function StudyPlan({ topics, repo, learned, onToggle }: {
-  topics: Topic[]; repo: string; learned: number[]; onToggle: (i: number) => void;
-}) {
+export function StudyPlan({ g, learned, onToggle }: { g: GuideData; learned: number[]; onToggle: (i: number) => void }) {
+  const topics = g.ai.topics || [];
+  const areas = g.ai.areas || [];
+  const tools = toolsFor(g);
   const plan = studyPlan(topics);
-  const jump = (i: number) => document.getElementById('topic-' + i)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const ordered = plan.phases.flatMap((p) => p.list);
+  const startHere = ordered.find((x) => !learned.includes(x.i))?.i;
+  const [open, setOpen] = useState<number[]>([]);
+  const isOpen = (i: number) => open.includes(i);
+  const toggle = (i: number) => setOpen(isOpen(i) ? open.filter((x) => x !== i) : [...open, i]);
+  const stepOf = (name: string) => ordered.find((x) => x.t.name.toLowerCase() === name.toLowerCase());
+  const goTopic = (i: number) => {
+    if (!isOpen(i)) setOpen([...open, i]);
+    setTimeout(() => document.getElementById('topic-' + i)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+  };
+  const doneN = learned.filter((i) => i < topics.length).length;
 
   return (
     <div className="sp">
-      <nav className="sp-map glass" aria-label="Study plan overview">
-        <div className="sp-map-head">
-          <b>{plan.count} topics · {plan.phases.length} phases · about {plan.hours} hours</b>
-          <span>{learned.filter((i) => i < topics.length).length} of {plan.count} learned</span>
-        </div>
-        <ol className="sp-phases">
-          {plan.phases.map((p) => (
-            <li key={p.n}>
-              <span className="sp-pn">Phase {p.n} · {p.t}</span>
-              <span className="sp-ph-h">~{p.hours} h</span>
-              <span className="sp-chips">
-                {p.list.map((x) => (
-                  <button key={x.i} type="button" className={learned.includes(x.i) ? 'done' : ''} onClick={() => jump(x.i)} title={x.t.name}>
-                    <b>{String(x.step).padStart(2, '0')}</b><span>{x.t.name}</span>
-                  </button>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      {tools.length > 0 && <Tools tools={tools} />}
 
-      {plan.phases.map((p) => (
-        <section key={p.n} className="sp-phase" aria-labelledby={'phase-' + p.n}>
-          <header className="sp-phase-h">
-            <span className="sp-badge pix">P{p.n}</span>
-            <div><h3 id={'phase-' + p.n}>{p.t}</h3><p>{p.d} About {p.hours} hours.</p></div>
-          </header>
-
-          {p.list.map(({ t, i, level, hours, step }) => {
-            const done = learned.includes(i);
-            return (
-              <article key={i} id={'topic-' + i} className={'st glass' + (done ? ' learned' : '')}>
-                <header className="st-h">
-                  <span className="st-num pix">{String(step).padStart(2, '0')}</span>
-                  <div className="st-title">
-                    <h3>{t.name}</h3>
-                    <span className="st-meta"><Meter l={level} /> {LVL[level]} · about {hours} h</span>
-                  </div>
-                </header>
-                {t.why && <p className="st-why">{t.why}</p>}
-
-                {t.mermaid && (
-                  <figure className="st-fig wide">
-                    <figcaption>The design</figcaption>
-                    <Mermaid code={t.mermaid} />
-                  </figure>
-                )}
-
-                <div className="st-grid">
-                  <div className="st-text">
-                    <h4>How it works</h4>
-                    <p>{t.explain}</p>
-                  </div>
-                  <div className="st-text">
-                    {!!t.inRepo?.length && (
-                      <>
-                        <h4>Where to read it in {repo}</h4>
-                        <ul className="st-read">{t.inRepo.map((r, k) => <li key={k}><code>{r.p}</code><span>{r.r}</span></li>)}</ul>
-                      </>
-                    )}
-                    {t.pitfalls && (<><h4>Watch out</h4><p className="st-pit">{t.pitfalls}</p></>)}
-                  </div>
-                </div>
-
-                {t.check && <div className="st-check"><b>Check yourself</b><p>{t.check}</p></div>}
-
-                <footer className="st-f">
-                  {!!t.res?.length && (
-                    <ul className="st-res" aria-label="Resources">
-                      {t.res.map((r, k) => {
-                        const u = safeUrl(r.u);
-                        return <li key={k}><span className="st-k">{r.k}</span>{u ? <a href={u} rel="noopener" target="_blank">{r.t}</a> : r.t}</li>;
-                      })}
-                    </ul>
+      {areas.length > 0 && (
+        <section className="sp-block" aria-labelledby="sp-areas">
+          <h3 id="sp-areas" className="sp-h">The big subjects</h3>
+          <p className="sp-sub">The fields behind this code. You don't need all of them on day one, but every topic below belongs to one.</p>
+          <ul className="ar-list">
+            {areas.map((a, k) => {
+              const u = a.res && safeUrl(a.res.u);
+              const covered = (a.topics || []).map(stepOf).filter(Boolean) as typeof ordered;
+              return (
+                <li key={k} className="ar glass">
+                  <b className="ar-n">{a.name}</b>
+                  <p>{a.why}</p>
+                  {covered.length > 0 && (
+                    <span className="ar-t">
+                      {covered.map((x) => (
+                        <button key={x.i} type="button" onClick={() => goTopic(x.i)} title={x.t.name}>
+                          {String(x.step).padStart(2, '0')} · {x.t.name}
+                        </button>
+                      ))}
+                    </span>
                   )}
-                  <label className="learn"><input type="checkbox" checked={done} onChange={() => onToggle(i)} /><span>I've learned this</span></label>
-                </footer>
-              </article>
-            );
-          })}
+                  {a.res && <span className="ar-r">{a.res.k || 'Read'}: {u ? <a href={u} target="_blank" rel="noopener">{a.res.t}</a> : a.res.t}</span>}
+                </li>
+              );
+            })}
+          </ul>
         </section>
-      ))}
+      )}
+
+      <section className="sp-block" aria-labelledby="sp-topics">
+        <div className="sp-th">
+          <div>
+            <h3 id="sp-topics" className="sp-h">Topics, step by step</h3>
+            <p className="sp-sub">Learn them in this order. Open a topic when you're ready to study it.</p>
+          </div>
+          <span className="sp-sum">{doneN} of {plan.count} learned · about {plan.hours} h in total</span>
+        </div>
+
+        {plan.phases.map((p) => (
+          <div key={p.n} className="tp-phase">
+            <p className="tp-ph"><b>{PHASES[p.n - 1].t}</b> <span>{PHASES[p.n - 1].d}</span></p>
+            <ol className="tp-list">
+              {p.list.map(({ t, i, level, hours, step }) => {
+                const done = learned.includes(i), o = isOpen(i);
+                const what = t.what || t.explain.split(/(?<=\.)\s/)[0];
+                return (
+                  <li key={i} id={'topic-' + i} className={'tr2' + (done ? ' done' : '') + (o ? ' open' : '')}>
+                    <div className="tr2-row">
+                      <label className="tr2-tick" title={done ? 'Learned' : 'Mark as learned'}>
+                        <input type="checkbox" checked={done} onChange={() => onToggle(i)} aria-label={`I've learned ${t.name}`} />
+                        <span aria-hidden="true">{done ? '✓' : String(step).padStart(2, '0')}</span>
+                      </label>
+                      <button type="button" className="tr2-main" aria-expanded={o} aria-controls={'topic-d-' + i} onClick={() => toggle(i)}>
+                        <span className="tr2-name">{t.name}{startHere === i && <em className="tr2-start">Start here</em>}</span>
+                        <span className="tr2-what">{what}</span>
+                      </button>
+                      <span className="tr2-meta"><Dots l={level} /><small>{LVL[level]} · ~{hours} h</small></span>
+                      <button type="button" className="tr2-chev" aria-hidden="true" tabIndex={-1} onClick={() => toggle(i)}>{o ? '−' : '+'}</button>
+                    </div>
+
+                    {o && (
+                      <div className="tr2-d" id={'topic-d-' + i}>
+                        {t.mermaid && (
+                          <figure className="st-fig wide">
+                            <figcaption>The design</figcaption>
+                            <Mermaid code={t.mermaid} />
+                          </figure>
+                        )}
+                        <div className={'tr2-cols' + (t.inRepo?.length ? '' : ' one')}>
+                          <div>
+                            <h4>In this repo</h4>
+                            <p>{t.explain}</p>
+                          </div>
+                          {!!t.inRepo?.length && (
+                            <div>
+                              <h4>Read these files</h4>
+                              <ul className="st-read">{t.inRepo.map((r, k) => <li key={k}><code>{r.p}</code><span>{r.r}</span></li>)}</ul>
+                            </div>
+                          )}
+                        </div>
+                        {t.pitfalls && <p className="tr2-pit"><b>Watch out:</b> {t.pitfalls}</p>}
+                        {t.check && <div className="st-check"><b>Try this</b><p>{t.check}</p></div>}
+                        <div className="tr2-f">
+                          {!!t.res?.length && (
+                            <ul className="st-res" aria-label="Resources">
+                              {t.res.map((r, k) => {
+                                const u = safeUrl(r.u);
+                                return <li key={k}><span className="st-k">{r.k}</span>{u ? <a href={u} rel="noopener" target="_blank">{r.t}</a> : r.t}</li>;
+                              })}
+                            </ul>
+                          )}
+                          <button type="button" className="btn sm" onClick={() => { if (!done) onToggle(i); toggle(i); }}>
+                            {done ? 'Close' : "I've learned this"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

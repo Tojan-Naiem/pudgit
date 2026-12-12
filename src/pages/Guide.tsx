@@ -361,10 +361,10 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
         {tab === 'topics' && (
 <Sec id="topics" title={<>Your study <span className="pix">plan</span></>}
-          lead={TP.length ? `What you need to understand to work on ${name}, in the order to learn it. Each topic shows the design as it is built here, the code to read, and a check to prove you've got it.` : undefined}>
+          lead={TP.length ? `Everything you need to learn for ${name}: the tools, the big subjects behind the code, and the topics in the order to study them.` : undefined}>
           {TP.length ? (
             <>
-              <StudyPlan topics={TP} repo={name} learned={prog.learned} onToggle={prog.toggleLearned} />
+              <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} />
               <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>
             </>
           ) : <Pending part="topics" parts={parts} />}
