@@ -1,43 +1,32 @@
 import { useState } from 'react';
-import type { GuideData } from '../types';
+import type { GuideData, Tool } from '../types';
 import { TOOL_KINDS, iconUrl, toolDoc, toolsFor } from '../lib/util';
 
 /** A tool's logo from Simple Icons, or its first letters when there is none. */
-export function ToolLogo({ name, size = 18 }: { name: string; size?: number }) {
+export function ToolLogo({ name }: { name: string }) {
   const [bad, setBad] = useState(false);
   const src = iconUrl(name);
   if (bad || !src) return <span className="tl-ini" aria-hidden="true">{name.replace(/[^A-Za-z0-9+#]/g, '').slice(0, 2)}</span>;
-  return <img src={src} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
+  return <img src={src} alt="" width={16} height={16} loading="lazy" onError={() => setBad(true)} />;
 }
 
-/** The Tools chapter: every tool in the repo, by kind, with what it's for here and a link to its official docs. */
+function ToolChip({ t }: { t: Tool }) {
+  const doc = toolDoc(t);
+  const inner = <><span className="tc-logo"><ToolLogo name={t.name} /></span><span className="tc-n">{t.name}</span>{doc && <span className="tc-ext" aria-hidden="true">↗</span>}</>;
+  return doc
+    ? <a className="tc" href={doc} target="_blank" rel="noopener" title={(t.use ? t.use + '. ' : '') + 'Opens the official docs'}>{inner}</a>
+    : <span className="tc" title={t.use}>{inner}</span>;
+}
+
+/** The Tools chapter: one line per kind of tool, each tool a small chip that opens its official docs. */
 export function ToolsPage({ g }: { g: GuideData }) {
   const tools = toolsFor(g);
-  const name = `${g.ctx.owner}/${g.ctx.repo}`;
-  const groups = TOOL_KINDS.map((k) => ({ ...k, list: tools.filter((t) => t.kind === k.k) })).filter((k) => k.list.length);
-  if (!tools.length) return <p className="muted">No tools were detected for {name}.</p>;
+  if (!tools.length) return <p className="muted">No tools were detected for {g.ctx.owner}/{g.ctx.repo}.</p>;
   return (
-    <div className="tlp">
-      <p className="tlp-sum">{tools.length} tools in {groups.length} groups</p>
-      {groups.map((k) => (
-        <section key={k.k} className="tlp-group" aria-labelledby={'tk-' + k.k}>
-          <h3 id={'tk-' + k.k}>{k.t}</h3>
-          <ul className="tlp-list">
-            {k.list.map((t) => {
-              const doc = toolDoc(t);
-              return (
-                <li key={t.name} className="tlp-row">
-                  <span className="tlp-logo"><ToolLogo name={t.name} size={20} /></span>
-                  <span className="tlp-txt"><b>{t.name}</b>{t.use && <span>{t.use}</span>}</span>
-                  {doc
-                    ? <a className="tlp-doc" href={doc} target="_blank" rel="noopener">Official docs <span aria-hidden="true">↗</span><span className="sr"> for {t.name}</span></a>
-                    : <span className="tlp-doc none">No docs link</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+    <dl className="tc-table">
+      {TOOL_KINDS.map((k) => ({ ...k, list: tools.filter((t) => t.kind === k.k) })).filter((k) => k.list.length).map((k) => (
+        <div key={k.k} className="tc-line"><dt>{k.t}</dt><dd>{k.list.map((t) => <ToolChip key={t.name} t={t} />)}</dd></div>
       ))}
-    </div>
+    </dl>
   );
 }
