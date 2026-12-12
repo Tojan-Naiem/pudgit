@@ -181,7 +181,7 @@ section.s>h2,.h2{font-size:clamp(32px,4vw,44px)}
 .tm>div{border-radius:24px;padding:22px}.tm .n{font-family:Silkscreen,monospace;font-size:48px;font-weight:700;line-height:1.1}.tm span{font-size:15px}
 .tm .dark{background:var(--ink);color:var(--cream)}.tm .dark .n{color:var(--apricot)}
 .ten{margin-top:30px}.tr{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.tr .bar{position:relative;height:12px;border-radius:6px;background:rgba(20,18,16,.06)}
+.tr .bar{position:relative;height:12px;border-radius:6px;background:rgba(20,18,16,.06);overflow:hidden}
 .tr .bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--ink)}.tr .bar i.ld{background:var(--apricot)}.tr .bar i.gap{background:var(--paper)}
 .tr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin:4px 78px 0 164px}
