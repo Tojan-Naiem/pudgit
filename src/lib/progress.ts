@@ -22,8 +22,13 @@ export function useProgress(name: string) {
       return v;
     });
   }, [name]);
+  // Functional update, so several toggles in one click (e.g. "I know all 3") all apply.
   const toggleLearned = (i: number) =>
-    save({ ...state, learned: state.learned.includes(i) ? state.learned.filter((x) => x !== i) : [...state.learned, i] });
+    setState((s) => {
+      const v = { ...s, learned: s.learned.includes(i) ? s.learned.filter((x) => x !== i) : [...s.learned, i] };
+      try { localStorage.setItem(key(name), JSON.stringify(v)); } catch { /* ignore */ }
+      return v;
+    });
   const reset = () => save({ read: [], learned: [] });
   return { read: state.read, learned: state.learned, markRead, toggleLearned, reset };
 }
