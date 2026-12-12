@@ -783,3 +783,61 @@ a.tc:hover{border-color:var(--ink);color:var(--ink);background:#fff}
   .tpg-acts{width:100%;justify-content:space-between}
   .tpg-upnext{text-align:left}
 }
+
+/* ---------- study plan shaped by your Pudgit ---------- */
+.pg-head{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:flex-start;margin-bottom:26px}
+.pg-head>.head{flex:none}
+.pg-say{flex:1 1 440px;min-width:0}
+.pg-say h2{margin:0}
+.pg-bubble{position:relative;margin:14px 0 0;max-width:640px;padding:13px 17px;border-radius:6px 20px 20px 20px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);box-shadow:0 14px 30px -18px rgba(70,40,15,.3);font-size:17px;line-height:1.5}
+.pg-change{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pg-change>span{font-size:12px;color:var(--mute)}
+.pg-switch{display:flex;gap:6px}
+.pg-switch button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0}
+.pg-switch button:hover{border-color:var(--ink)}
+.pg-switch button.on{border:2px solid var(--ink);background:#fff}
+.pg-pick{border-radius:26px;padding:24px;margin:6px 0 24px}
+.pg-pick h3{font-size:22px;letter-spacing:-.02em;margin:0}
+.pg-pick>p{margin:6px 0 18px;color:var(--ink2);max-width:60ch}
+.pg-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pg-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;border-radius:20px;border:1.5px solid var(--line);background:var(--cream);cursor:pointer;font:inherit;color:var(--ink);text-align:center}
+.pg-card:hover{border-color:var(--ink);background:#fff}
+.pg-card b{font-size:17px}.pg-card small{font-size:13px;color:var(--mute)}
+.pg-card>span{font-size:14px;color:var(--ink2)}
+.pg-full{margin:16px 0 0;font-size:14px;color:var(--mute)}
+.sp-hrow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+.sp-hmeta{font-size:14px;color:var(--mute)}
+.sp-h.sm{font-size:20px}
+.rv-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.rv-list li{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:16px;background:var(--cream);border:1px solid var(--line)}
+.rv-list label{flex:1;display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer;font-size:15px}
+.rv-list input{width:18px;height:18px;accent-color:var(--ink);flex:none}
+.rv-list li.done label span{text-decoration:line-through;color:var(--mute)}
+.rv-open{background:none;border:0;font:inherit;font-size:13px;color:var(--apricotD);cursor:pointer;min-height:40px;padding:0 8px}
+.rv-open:hover{text-decoration:underline}
+.tp-list.later{border:1.5px dashed #B8AFA4;background:transparent}
+.tr2.dim .tr2-name{font-weight:500;color:var(--ink2)}
+.tr2.dim .tr2-num{border-style:dashed;background:transparent}
+.tr2.dim .tr2-row{opacity:.8}
+.tr2.dim .tr2-row:hover{opacity:1}
+.row-lv{flex-direction:row!important;align-items:center!important;gap:8px!important}
+.fit-tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
+.fit-tag.later{background:var(--peach);color:var(--apricotD)}
+.fit-tag.review{background:#EEF3E5;color:#4f6b33}
+.pg-tip{display:flex;gap:16px;align-items:flex-start;margin-top:22px;padding:16px 18px;border-radius:20px;background:#EEF3E5;border:1.5px solid #8DA474}
+.pg-tip.lv2{background:#FBF2D3;border-color:#D6AE3C}
+.pg-tip.lv3{background:var(--peach);border-color:var(--apricot)}
+.pg-tip.lv4{background:#ECE7E1;border-color:#6b625a}
+.pg-tip>.head{flex:none}
+.pg-tip b{font-size:16px}
+.pg-tip p{margin:4px 0 0;line-height:1.55;max-width:62ch}
+.pg-tip .btn{margin-top:12px}
+.ar.mine{box-shadow:0 0 0 1.5px var(--ink),0 18px 40px -20px rgba(70,40,15,.25)}
+.ar.dim{opacity:.72}
+.ar.dim:hover{opacity:1}
+.ar-tag{align-self:flex-start;font-size:11px;font-weight:600;background:var(--sage);border-radius:999px;padding:1px 9px}
+.chapters .ch-sub button.later .cs-t{color:var(--soft)}
+@media (max-width:900px){
+  .pg-change{align-items:flex-start;width:100%}
+  .pg-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

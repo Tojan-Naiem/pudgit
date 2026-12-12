@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
 import { IssuesChapter, type IssueRefresh } from '../components/Issues';
-import { StudyPlan, readStudySub } from '../components/StudyPlan';
+import { StudyPlan, fitFor, readStudySub } from '../components/StudyPlan';
 import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText, studyPlan } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
@@ -176,7 +176,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                     <li><button type="button" className={sub === '' || /^a\d+$/.test(sub) ? 'on' : ''} onClick={() => go('topics')}>Overview</button></li>
                     {outline.map((o) => (
                       <li key={o.i}>
-                        <button type="button" className={(sub === 't' + o.i ? 'on ' : '') + (prog.learned.includes(o.i) ? 'done' : '')} onClick={() => go('topics', 't' + o.i)} title={o.t.name}>
+                        <button type="button" className={(sub === 't' + o.i ? 'on ' : '') + (prog.learned.includes(o.i) ? 'done ' : '') + (fitFor(o.level, level) === 'later' ? 'later' : '')} onClick={() => go('topics', 't' + o.i)} title={o.t.name}>
                           <span className="cs-n" aria-hidden="true">{prog.learned.includes(o.i) ? '✓' : o.step}</span><span className="cs-t">{o.t.name}</span>
                         </button>
                       </li>
@@ -385,12 +385,8 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
         {tab === 'topics' && (
           <section className="s" id="topics">
-            {sub === '' && <>
-              <h2>Your study <span className="pix">plan</span></h2>
-              <p className="lead">What to learn to contribute to {name}: the tools you'll use, the topics in order, and the big subjects behind them.</p>
-            </>}
             {TP.length ? (
-              <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} sub={sub} setSub={(s2) => go('topics', s2)} />
+              <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} sub={sub} setSub={(s2) => go('topics', s2)} level={level} setLevel={setLevel} />
             ) : <Pending part="topics" parts={parts} />}
             {sub === '' && <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>}
             {sub === '' && next('topics')}
