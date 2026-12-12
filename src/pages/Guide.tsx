@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GuideData, Level, PartKey, PartState } from '../types';
 import { IssuesChapter, type IssueRefresh } from '../components/Issues';
 import { StudyPlan, readStudySub } from '../components/StudyPlan';
-import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText } from '../lib/util';
+import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText, studyPlan } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
 import { Head, Logo } from '../components/Pudgits';
 import { Mermaid } from '../components/Mermaid';
@@ -113,14 +113,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const resetAll = () => { prog.reset(); setChecks({}); saveChecks(name, {}); };
   const go = (id: string, s?: string) => {
     setTabState(id);
-    setSubState(s || 'topics');
+    setSubState(s || '');
     const u = new URL(location.href);
     u.searchParams.set('part', id);
-    if (s && s !== 'topics') u.searchParams.set('s', s); else u.searchParams.delete('s');
+    if (s) u.searchParams.set('s', s); else u.searchParams.delete('s');
     history.pushState(null, '', u.pathname + u.search + u.hash);
     document.getElementById('gtop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const STUDY_SUBS = [{ s: 'topics', t: 'Topics' }, { s: 'subjects', t: 'Big subjects' }, { s: 'tools', t: 'Tools' }];
+  const outline = studyPlan(TP).phases.flatMap((p) => p.list);
   const next = (id: string) => {
     const k = PLAN.findIndex((x) => x.id === id), pv = PLAN[k - 1], nx = PLAN[k + 1];
     return (
@@ -172,9 +172,14 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
                   <span className="pn">{prog.read.includes(x.id) ? '✓' : i + 1}</span><span className="pt">{x.t}</span><span className="pm">{x.min}m</span>
                 </button>
                 {x.id === 'topics' && tab === 'topics' && TP.length > 0 && (
-                  <ul className="ch-sub">
-                    {STUDY_SUBS.map((y) => (
-                      <li key={y.s}><button type="button" className={(sub === y.s || (y.s === 'topics' && /^t\d+$/.test(sub))) ? 'on' : ''} onClick={() => go('topics', y.s)}>{y.t}</button></li>
+                  <ul className="ch-sub" aria-label="Study plan">
+                    <li><button type="button" className={sub === '' || /^a\d+$/.test(sub) ? 'on' : ''} onClick={() => go('topics')}>Overview</button></li>
+                    {outline.map((o) => (
+                      <li key={o.i}>
+                        <button type="button" className={(sub === 't' + o.i ? 'on ' : '') + (prog.learned.includes(o.i) ? 'done' : '')} onClick={() => go('topics', 't' + o.i)} title={o.t.name}>
+                          <span className="cs-n" aria-hidden="true">{prog.learned.includes(o.i) ? '✓' : o.step}</span><span className="cs-t">{o.t.name}</span>
+                        </button>
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -380,15 +385,15 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
         {tab === 'topics' && (
           <section className="s" id="topics">
-            {!/^t\d+$/.test(sub) && <>
+            {sub === '' && <>
               <h2>Your study <span className="pix">plan</span></h2>
-              <p className="lead">Everything you need to learn for {name}, split into topics, the big subjects behind them, and the tools.</p>
+              <p className="lead">What to learn to contribute to {name}: the tools you'll use, the topics in order, and the big subjects behind them.</p>
             </>}
             {TP.length ? (
               <StudyPlan g={g} learned={prog.learned} onToggle={prog.toggleLearned} sub={sub} setSub={(s2) => go('topics', s2)} />
             ) : <Pending part="topics" parts={parts} />}
-            {!/^t\d+$/.test(sub) && <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>}
-            {sub === 'topics' && next('topics')}
+            {sub === '' && <p className="src">Written by AI from the repository. Hours are estimates. Open each resource before you commit time to it.</p>}
+            {sub === '' && next('topics')}
           </section>
         )}
 
