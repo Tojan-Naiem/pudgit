@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-import { Forky, Head, Logo, Mo, Pip, Sage } from '../components/Pudgits';
+import { Forky, Head, Logo, MenuIcon, Mo, Pip, Sage } from '../components/Pudgits';
 import { CREW, LVL, parseRepo, reducedMotion } from '../lib/util';
 import type { Recent } from '../lib/storage';
 import LIBRARY from '../data/library.json';
@@ -22,6 +22,14 @@ const SCENE_W = 1216, SCENE_H = 470;
 export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent, level, setLevel }: Props) {
   const [url, setUrl] = useState('');
   const [msg, setMsg] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNavOpen(false); };
+    const onDown = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.top')) setNavOpen(false); };
+    document.addEventListener('keydown', onKey); document.addEventListener('mousedown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+  }, [navOpen]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const submit = (e: FormEvent) => {
@@ -51,16 +59,20 @@ export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent
     <div id="home">
       <header className="wrap top">
         <Logo />
-        <nav className="pillnav" aria-label="Main">
+        <nav id="mainnav" className={'pillnav' + (navOpen ? ' open' : '')} aria-label="Main" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setNavOpen(false); }}>
           <a className="on" href="#build">Build a guide</a>
           <a href="#crew">Your Pudgit</a>
           <a href="#inside">What's inside</a>
           <a href="#faq">FAQ</a>
+          <a className="nav-star" href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">Star on GitHub</a>
         </nav>
-        <a className="btn sm line" href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">
+        <a className="btn sm line star" href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="0" y="6" width="5" height="5" fill="currentColor" /><rect x="6" y="0" width="5" height="5" fill="currentColor" /></svg>
           Star on GitHub
         </a>
+        <button type="button" className="menu-btn" aria-expanded={navOpen} aria-controls="mainnav" aria-label={navOpen ? 'Close menu' : 'Open menu'} onClick={() => setNavOpen(!navOpen)}>
+          <MenuIcon open={navOpen} />
+        </button>
       </header>
 
       <section className="wrap hero" id="build">

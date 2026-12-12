@@ -116,3 +116,12 @@ export function Logo({ onClick }: { onClick?: () => void }) {
 export function TinyFace({ lvl = 3 }: { lvl?: number }) {
   return <span className={'tinyface ' + (['', 'pip', 'mo', '', 'sage'][lvl] || '')} />;
 }
+
+/** Three-line menu icon that turns into a cross when open. */
+export function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      {open ? <><path d="M6 6l12 12" /><path d="M18 6L6 18" /></> : <><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>}
+    </svg>
+  );
+}
