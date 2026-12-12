@@ -407,34 +407,66 @@ section.s>h2,.h2{font-size:clamp(32px,4vw,44px)}
 </main>
 </div>
 
-<!-- ======================= PRINT ======================= -->
+<!-- ======================= PRINT (official report) ======================= -->
+<div id="printDoc" class="pdoc" aria-hidden="true"></div>
 <style>
+.pdoc{display:none}
 @media print{
-  @page{size:A4;margin:14mm 12mm}
-  body{background:#fff;font-size:10.5pt}
-  #home,#loading,.noprint,.gbar{display:none!important}
-  #guide{display:block!important;background:#fff}
-  .wrap{max-width:none;padding-inline:0}
-  .print-head{display:flex!important;justify-content:space-between;font-size:9pt;color:#5d544c;border-bottom:1px solid #DDD5CB;padding-bottom:6pt}
-  .glass{background:#FBF8F4;border:1px solid #E6DED4;box-shadow:none;backdrop-filter:none}
-  .ghero{padding-top:12pt}.ghero h1{font-size:32pt}.reads b{font-size:16pt}.reads .glass{padding:8pt 12pt}
-  .dscale{margin-top:44pt;break-inside:avoid}
-  section.s{padding-top:22pt}
-  section.s>h2,.h2{font-size:20pt;break-after:avoid}.lead{font-size:11pt;margin:4pt 0 10pt;break-after:avoid}
-  .glass,.skr,.tr,.yrs article,.mods div,.sc li,.ck label,.ex div,.hb div,.tm>div{break-inside:avoid}
-  .lv,.tp{grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt}
-  .lv .glass,.tp .glass,.archc,.sc,.stage,.prs .glass,.setup .glass{border-radius:10px;padding:10pt}
-  .sk2{display:block}.archc{margin-top:14pt}
-  .hs{grid-template-columns:1fr;gap:10pt}.stage{position:static;height:240px;order:-1}
-  .yrs article{min-height:0!important;opacity:1!important;padding:8pt 0;border-top-color:#DDD5CB}.yrs .yn{font-size:20pt}.yrs h3{font-size:12pt}
-  .sc{grid-template-columns:1fr}.sc .big{font-size:44pt}.tm .n{font-size:28pt}
-  .tm .dark{background:#141210!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .ck{grid-template-columns:1fr}
-  .res a::after{content:" " attr(href);font-size:8pt;color:#7a7067;word-break:break-all}
-  a{text-decoration:none}
+  @page{size:A4;margin:18mm 16mm 20mm 16mm;
+    @bottom-left{content:"Pudgit · Contribution guide";font:8pt Geist,sans-serif;color:#7a7067}
+    @bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Geist,sans-serif;color:#7a7067}}
+  @page:first{@bottom-left{content:none}@bottom-right{content:none}}
+  html,body{background:#fff!important}
+  body>*:not(#printDoc){display:none!important}
+  #printDoc{display:block!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #fk,#fkTag{transition:none}
 }
+.pdoc{color:#141210;font:10pt/1.5 Geist,system-ui,sans-serif;letter-spacing:0}
+.pdoc h1,.pdoc h2,.pdoc h3{letter-spacing:-.01em;line-height:1.2}
+.pdoc .cover{height:257mm;display:flex;flex-direction:column;break-after:page}
+.pdoc .brand{display:flex;align-items:center;gap:8px;font-size:9pt;color:#5d544c;border-bottom:1.5pt solid #141210;padding-bottom:8pt}
+.pdoc .brand b{font-family:Silkscreen,monospace;font-size:11pt;color:#141210}
+.pdoc .brand .sp{flex:1}
+.pdoc .tinyface{display:inline-block;position:relative;width:14px;height:13px;border-radius:50% 50% 44% 44%/56% 56% 44% 44%;background:radial-gradient(circle at 34% 26%,#FFD2B0,#FF9A52 45%,#D9621B);vertical-align:-2px}
+.pdoc .tinyface::before,.pdoc .tinyface::after{content:"";position:absolute;top:42%;left:28%;width:2px;height:2.5px;border-radius:50%;background:#1b1512}.pdoc .tinyface::after{left:auto;right:28%}
+.pdoc .tinyface.pip{background:radial-gradient(circle at 34% 28%,#E4EFD3,#B9CDA0 45%,#8DA474)}
+.pdoc .tinyface.mo{background:radial-gradient(circle at 36% 26%,#FFF1BE,#F3D77A 45%,#D6AE3C)}
+.pdoc .tinyface.sage{background:radial-gradient(circle at 34% 20%,#6b625a,#3a332e 45%,#1f1a17)}
+.pdoc .tinyface.sage::before,.pdoc .tinyface.sage::after{background:#FF8A3D;height:2px;width:3.5px;border-radius:1px}
+.pdoc .kicker{margin:46mm 0 4pt;font-size:10pt;color:#5d544c;text-transform:none}
+.pdoc .title{font-size:30pt;font-weight:600;margin:0;overflow-wrap:anywhere}
+.pdoc .lede{font-size:12pt;color:#3d3630;margin:10pt 0 0;max-width:150mm}
+.pdoc table{width:100%;border-collapse:collapse;font-size:9pt}
+.pdoc th,.pdoc td{text-align:left;vertical-align:top;padding:5pt 6pt;border-bottom:.5pt solid #CFC6BB}
+.pdoc th{font-weight:600;font-size:8pt;color:#5d544c;border-bottom:1pt solid #141210;background:#FBF8F4}
+.pdoc tr{break-inside:avoid}
+.pdoc .meta td:first-child{width:38mm;color:#5d544c}
+.pdoc .figs{display:grid;grid-template-columns:repeat(5,1fr);border:1pt solid #141210;margin-top:14pt}
+.pdoc .figs div{padding:7pt 8pt;border-left:.5pt solid #CFC6BB}.pdoc .figs div:first-child{border-left:0}
+.pdoc .figs small{display:block;font-size:7.5pt;color:#5d544c}.pdoc .figs b{font-size:14pt;font-weight:600}
+.pdoc .diff{margin-top:18pt}
+.pdoc .bar4{position:relative;height:5pt;border-radius:3pt;background:linear-gradient(90deg,#B9CDA0,#F3D77A 38%,#FF8A3D 68%,#3a332e);margin:16pt 0 4pt}
+.pdoc .bar4 .mk{position:absolute;top:-12pt;margin-left:-6px}
+.pdoc .bar4 .mk::after{content:"";position:absolute;left:6px;top:13px;width:1pt;height:9pt;background:#141210}
+.pdoc .lbl4{display:grid;grid-template-columns:repeat(4,1fr);font-size:8pt;color:#5d544c}
+.pdoc .note{margin-top:auto;font-size:8pt;color:#7a7067;border-top:.5pt solid #CFC6BB;padding-top:6pt}
+.pdoc .toc{margin-top:14pt;columns:2;font-size:9pt;color:#3d3630}.pdoc .toc div{padding:2pt 0}
+.pdoc section{margin-top:16pt}
+.pdoc h2{font-size:14pt;font-weight:600;margin:0 0 6pt;padding-top:6pt;border-top:1.5pt solid #141210;display:flex;gap:8pt;align-items:baseline;break-after:avoid}
+.pdoc h2 .n{font-size:9pt;color:#A2460E;font-weight:600;min-width:14pt}
+.pdoc h3{font-size:11pt;font-weight:600;margin:10pt 0 4pt;break-after:avoid}
+.pdoc p{margin:0 0 6pt}
+.pdoc .muted{color:#5d544c}
+.pdoc code{font:8pt "Geist Mono",monospace;overflow-wrap:anywhere}
+.pdoc .dots{white-space:nowrap;letter-spacing:1pt}
+.pdoc .fig{border:.5pt solid #CFC6BB;padding:8pt;margin:6pt 0 8pt;break-inside:avoid;text-align:center}
+.pdoc .fig svg{max-width:100%;height:auto;max-height:80mm}
+.pdoc .fig figcaption{font-size:8pt;color:#5d544c;margin-top:4pt;text-align:left}
+.pdoc ol,.pdoc ul{margin:0 0 6pt;padding-left:16pt}.pdoc li{margin:2pt 0}
+.pdoc .topic{break-inside:avoid;border-bottom:.5pt solid #CFC6BB;padding:6pt 0 8pt}
+.pdoc .topic .fig{max-width:110mm}
+.pdoc .pck li{list-style:none;margin-left:-16pt;display:flex;gap:6pt}.pdoc .pck li::before{content:"";flex:none;width:8pt;height:8pt;border:.8pt solid #141210;margin-top:2pt}
+.pdoc .end{margin-top:18pt;display:flex;align-items:center;gap:6pt;font-size:8pt;color:#7a7067;break-inside:avoid}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
@@ -609,8 +641,63 @@ function render(ctx,ai,meta){
   $('#start').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>{done[cb.dataset.i]=cb.checked;store.set(key,JSON.stringify(done))}));
   if(ck.length)$('#readyP').textContent=ck.slice(0,2).join(' · ');
 
+  $('#printDoc').innerHTML=printDoc(ctx,ai,meta,lv,d,rate,age,when);
   setupHistory(Y);drawMermaid();
 }
+
+/* ---------- official PDF document ---------- */
+function printDoc(ctx,ai,meta,lv,d,rate,age,when){
+  const T=ctx.totals||{},name=ctx.owner+'/'+ctx.repo,Y=ctx.years||[],tm=ctx.team||{},br={};(ai.years||[]).forEach(b=>br[b.y]=b);
+  const face=i=>`<span class="tinyface ${['','pip','mo','','sage'][i]||''}"></span>`;
+  const dots=(l,m=4)=>`<span class="dots">${'●'.repeat(Math.max(0,Math.min(m,l)))}<span style="color:#CFC6BB">${'●'.repeat(Math.max(0,m-l))}</span></span>`;
+  const necL={yes:'Required',partly:'Some areas',no:'Not needed'};
+  const by=meta&&meta.demo?'Example guide (written parts prepared by hand)':'Groq'+(meta&&meta.model?' · '+meta.model:'');
+  let n=0;const H=t=>`<h2><span class="n">${++n}.</span>${esc(t)}</h2>`;
+  const L=ai.levels||[],S=ai.skills||[],A=ai.arch||{},U=ai.setup||{},C=ai.scal||{},TP=ai.topics||[],CK=ai.checklist||[],EX=ai.extras||[];
+  // history chart
+  let chart='';if(Y.length){const W=680,Hh=170,pl=34,pb=18,iw=W-pl-4,ih=Hh-pb-8,mc=Math.max(...Y.map(y=>y.c),1),ma=Math.max(...Y.map(y=>y.a),1),bw=iw/Y.length;let s='';
+    for(let k=0;k<=2;k++){const yy=8+ih-ih*k/2;s+=`<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#CFC6BB" stroke-width=".6"/><text x="${pl-4}" y="${yy+3}" text-anchor="end" font-size="8" fill="#5d544c">${Math.round(mc*k/2)}</text>`}
+    Y.forEach((y,i)=>{const h=Math.max(1,y.c/mc*ih);s+=`<rect x="${pl+i*bw+bw*.18}" y="${8+ih-h}" width="${bw*.64}" height="${h}" fill="#FF8A3D"/>`;if(Y.length<=24||i%2===0)s+=`<text x="${pl+i*bw+bw/2}" y="${Hh-4}" text-anchor="middle" font-size="7.5" fill="#5d544c">${String(y.y).slice(2)}</text>`});
+    s+=`<polyline points="${Y.map((y,i)=>`${pl+i*bw+bw/2},${8+ih-y.a/ma*ih}`).join(' ')}" fill="none" stroke="#141210" stroke-width="1.4"/>`;
+    chart=`<figure class="fig"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Commits per year">${s}</svg><figcaption>Figure. Commits per year (bars) and active contributors (line), ${Y[0].y}–${Y[Y.length-1].y}.</figcaption></figure>`}
+  const pos=Math.max(3,Math.min(97,((d-.5)/4)*100));
+  const sec=[];
+  sec.push(`<section>${H('Summary')}<p>${esc(ai.summary||ctx.desc||'')}</p>${(ctx.files&&ctx.files.found||[]).length?`<p class="muted">Found in the repository: ${esc(ctx.files.found.join(', '))}.</p>`:''}</section>`);
+  if(L.length)sec.push(`<section>${H('Contribution levels')}<p class="muted">Four levels, each with a Pudgit guide. The marked level is where most real contributions to this repository happen.</p>
+    <table><thead><tr><th style="width:24mm">Level</th><th>Suits</th><th>What you can do</th><th>Start with</th><th style="width:34mm">Where</th></tr></thead><tbody>
+    ${L.slice(0,4).map((l,i)=>`<tr><td>${face(i+1)} <b>${esc(LVL[i+1])}</b>${i+1===lv?'<br><span style="color:#A2460E;font-size:7.5pt">most work here</span>':''}<br><span class="muted" style="font-size:7.5pt">${CREW[i+1].n}</span></td><td>${esc(l.fit)}</td><td>${(l.canDo||[]).map(esc).join('<br>')}</td><td>${(l.tasks||[]).map(esc).join('<br>')}</td><td>${(l.where||[]).map(w=>`<code>${esc(w)}</code>`).join('<br>')}</td></tr>`).join('')}</tbody></table></section>`);
+  if(S.length)sec.push(`<section>${H('Skills required')}<table><thead><tr><th style="width:32mm">Skill</th><th style="width:18mm">Depth</th><th style="width:20mm">Needed</th><th>Why</th><th style="width:36mm">Where</th></tr></thead><tbody>
+    ${S.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${dots(+s.level||0)}<br><span class="muted" style="font-size:7.5pt">${esc(LVL[s.level]||'')}</span></td><td>${esc(necL[s.nec]||s.nec)}</td><td>${esc(s.why)}</td><td><code>${esc(s.where)}</code></td></tr>`).join('')}</tbody></table></section>`);
+  if(A.overview||A.modules)sec.push(`<section>${H('Architecture')}<p>${esc(A.overview||'')}</p>${A.mermaid?`<figure class="fig"><div data-mm="${esc(A.mermaid)}"></div><figcaption>Figure. Main components and the path of a request.</figcaption></figure>`:''}
+    ${(A.modules||[]).length?`<table><thead><tr><th style="width:52mm">Path</th><th>Role</th></tr></thead><tbody>${A.modules.map(m=>`<tr><td><code>${esc(m.p)}</code></td><td>${esc(m.r)}</td></tr>`).join('')}</tbody></table>`:''}</section>`);
+  if(U.build)sec.push(`<section>${H('Setup and tooling')}<table class="meta"><tbody><tr><td>Build</td><td>${esc(U.build)}</td></tr><tr><td>Tests</td><td>${esc(U.test)}</td></tr><tr><td>Continuous integration</td><td>${esc(U.ci)}</td></tr><tr><td>First build</td><td>${esc(U.first)}</td></tr><tr><td>Machine</td><td>${esc(U.hw)}</td></tr></tbody></table>
+    ${(U.steps||[]).length?`<h3>First hour</h3><ol>${U.steps.map(s=>`<li><code>${esc(s)}</code></li>`).join('')}</ol>`:''}</section>`);
+  if(C.score)sec.push(`<section>${H('Scalability')}<p><b>${+C.score} of 5.</b> ${esc(C.verdict)}</p><ul>${(C.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section>`);
+  if(Y.length)sec.push(`<section>${H('History by year')}${chart}<table><thead><tr><th style="width:12mm">Year</th><th style="width:15mm">Commits</th><th style="width:13mm">People</th><th style="width:11mm">New</th><th style="width:15mm">Releases</th><th>What happened</th></tr></thead><tbody>
+    ${Y.map(y=>{const b=br[y.y]||{};return `<tr><td><b>${y.y}</b></td><td>${fmt(y.c)}</td><td>${fmt(y.a)}</td><td>${fmt(y.n)}</td><td>${fmt(y.r)}</td><td>${b.t?`<b>${esc(b.t)}.</b> `:''}${esc(b.b||'')}</td></tr>`}).join('')}</tbody></table><p class="muted" style="font-size:8pt;margin-top:4pt">${esc(ctx.sources||'')}</p></section>`);
+  const tp=tm.top||[];
+  sec.push(`<section>${H('Team and activity')}<table class="meta"><tbody>
+    <tr><td>Bus factor, all time</td><td>${fmt(tm.busAll)} (people who wrote half of all commits)</td></tr><tr><td>Bus factor since ${esc(tm.recentFrom||'')}</td><td>${fmt(tm.busRecent)}</td></tr>
+    <tr><td>Pull requests</td><td>${fmt(T.merged)} merged · ${fmt(T.closedUnmerged)} closed without merge · ${fmt(T.openPRs)} open${rate!=null?` · ${rate}% merge rate`:''}</td></tr>
+    <tr><td>Issues</td><td>${fmt(T.openIssues)} open · ${fmt(T.closedIssues)} closed · ${fmt(T.gfi)} good first issue · ${fmt(T.help)} help wanted</td></tr></tbody></table>
+    ${tp.length?`<h3>Longest-serving contributors</h3><table><thead><tr><th>Name</th><th style="width:30mm">Active</th><th style="width:22mm">Commits</th></tr></thead><tbody>${tp.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.from}–${p.to}${p.gap?` <span class="muted">(break ${p.gap[0]}–${p.gap[1]})</span>`:''}</td><td>${fmt(p.c)}</td></tr>`).join('')}</tbody></table>`:''}</section>`);
+  if(TP.length)sec.push(`<section>${H('Study topics')}${TP.map((t,i)=>`<div class="topic"><h3 style="margin-top:4pt">${n}.${i+1} ${esc(t.name)} <span class="muted" style="font-weight:400;font-size:8.5pt">· ${esc(LVL[t.level]||'')} ${dots(+t.level||0)}</span></h3><p>${esc(t.explain)}</p>
+    ${t.mermaid?`<figure class="fig"><div data-mm="${esc(t.mermaid)}"></div></figure>`:''}${(t.res||[]).length?`<p class="muted" style="margin:0">Resources:</p><ul>${t.res.map(r=>`<li>${esc(r.t)} <span class="muted">(${esc(r.k||'')})</span><br><code>${esc(safeUrl(r.u)||'')}</code></li>`).join('')}</ul>`:''}</div>`).join('')}<p class="muted" style="font-size:8pt">Links are AI suggestions. Check each before relying on it.</p></section>`);
+  if(CK.length||EX.length)sec.push(`<section>${H('Before your first pull request')}${CK.length?`<ul class="pck">${CK.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}${EX.length?`<h3>Also worth knowing</h3><table class="meta"><tbody>${EX.map(e=>`<tr><td>${esc(e.t)}</td><td>${esc(e.b)}</td></tr>`).join('')}</tbody></table>`:''}</section>`);
+  const toc=['Summary',L.length&&'Contribution levels',S.length&&'Skills required',(A.overview||A.modules)&&'Architecture',U.build&&'Setup and tooling',C.score&&'Scalability',Y.length&&'History by year','Team and activity',TP.length&&'Study topics',(CK.length||EX.length)&&'Before your first pull request'].filter(Boolean);
+  return `<div class="cover">
+    <div class="brand"><span class="tinyface"></span><b>Pudgit</b><span class="sp"></span><span>Contribution guide</span></div>
+    <p class="kicker">Contribution guide for</p><h1 class="title">${esc(name)}</h1><p class="lede">${esc(ctx.desc||'')}</p>
+    <div class="figs"><div><small>Stars</small><b>${fmt(ctx.stars)}</b></div><div><small>Commits</small><b>${fmt(T.commits)}</b></div><div><small>Contributors</small><b>${fmt(T.contributors)}</b></div><div><small>PRs merged</small><b>${rate==null?'—':rate+'%'}</b></div><div><small>Age</small><b>${age} yrs</b></div></div>
+    <div class="diff"><b style="font-size:10pt">Entry difficulty: ${esc(ai.difficultyLabel||LVL[lv])} · ${d.toFixed(1)} of 4</b>
+      <div class="bar4"><span class="mk" style="left:${pos}%">${face(3)}</span></div><div class="lbl4"><span>Beginner</span><span>Intermediate</span><span>Advanced</span><span>Expert</span></div></div>
+    <table class="meta" style="margin-top:18pt"><tbody><tr><td>Repository</td><td>${esc(ctx.url||'')}</td></tr><tr><td>Main language</td><td>${esc(ctx.lang||'—')}</td></tr><tr><td>License</td><td>${esc(ctx.license||'Not stated')}</td></tr><tr><td>Generated</td><td>${esc(when||'')}</td></tr><tr><td>Written by</td><td>${esc(by)}</td></tr></tbody></table>
+    <p style="margin:18pt 0 0;font-size:9pt;font-weight:600">Contents</p><div class="toc" style="margin-top:4pt">${toc.map((t,i)=>`<div>${i+1}. ${esc(t)}</div>`).join('')}</div>
+    <p class="note">Numbers come from the GitHub API and the repository history. Written parts are generated by AI and can be wrong; check them against the repository before relying on them.</p>
+  </div>${sec.join('')}
+  <div class="end">${face(1)}${face(2)}${face(3)}${face(4)}<span>End of guide · made with Pudgit</span></div>`;
+}
+
 const short=s=>{s=String(s||'');const m=s.split(/[.;]/)[0];return m.length>38?m.slice(0,36)+'…':m};
 const guess=ctx=>({C:3.2,'C++':3.4,Rust:3.2,Go:2.6,Java:2.5,Scala:3,Python:2,TypeScript:2,JavaScript:1.8}[ctx.lang]||2.3);
 
@@ -700,10 +787,8 @@ $('#regenBtn').addEventListener('click',()=>{if(current)build(current.ctx.owner,
 $('#copyBtn').addEventListener('click',async()=>{if(!current)return;const u=location.origin+location.pathname+'?repo='+encodeURIComponent(current.ctx.owner+'/'+current.ctx.repo);
   try{await navigator.clipboard.writeText(u);$('#copyBtn').textContent='Link copied'}catch(e){$('#copyBtn').textContent='Copy failed'}setTimeout(()=>$('#copyBtn').textContent='Copy link',2500)});
 let saveY=null;
-async function printIt(){const Y=(current&&current.ctx.years)||[];saveY=activeY;if(Y.length&&hDraw){activeY=Y[Y.length-1].y;hDraw(700,240)}try{window.print()}catch(e){}}
+async function printIt(){try{window.print()}catch(e){}}
 $('#pdfBtn').addEventListener('click',printIt);$('#pdfBtn2').addEventListener('click',printIt);
-addEventListener('beforeprint',()=>{const Y=(current&&current.ctx.years)||[];if(Y.length&&hDraw){if(saveY==null)saveY=activeY;activeY=Y[Y.length-1].y;hDraw(700,240)}});
-addEventListener('afterprint',()=>{if(saveY!=null){activeY=saveY;saveY=null;hDraw&&hDraw()}});
 
 const q=new URLSearchParams(location.search).get('repo'),qp=q&&parseRepo(q);
 if(qp)build(qp[0],qp[1],false);else if(location.hash==='#example')openExample();else show('home');

@@ -33,5 +33,6 @@ its own. A full guide takes about 1 to 3 minutes on the free plan and seconds on
 Finished guides are cached in the visitor's browser; Regenerate makes a fresh one.
 
 ## Save as PDF
-The Save as PDF button opens the browser's print dialog. Choose "Save as PDF" there. The print
-layout is A4, light, with the full history chart, the diagrams and the resource links printed out.
+The Save as PDF button opens the browser's print dialog. Choose "Save as PDF" there. The PDF is a
+formal A4 report: cover page with key figures, numbered sections, tables, page numbers, and the
+full history chart, diagrams and resource links, with small Pudgit touches.
