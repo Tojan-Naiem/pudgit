@@ -1,0 +1,331 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { GuideData, Level, PartKey, PartState } from '../types';
+import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, mergeRate, safeUrl, shortText } from '../lib/util';
+import { loadChecks, saveChecks } from '../lib/storage';
+import { Head, Logo } from '../components/Pudgits';
+import { Mermaid } from '../components/Mermaid';
+import { HistoryStory } from '../components/HistoryChart';
+
+type Props = {
+  g: GuideData; parts: PartState; pill: string; level: number; setLevel: (n: number) => void;
+  onHome: () => void; onRegen: () => void; onAgain: () => void;
+};
+
+const necL: Record<string, string> = { yes: 'Must have', partly: 'Some areas', no: 'Not needed' };
+
+function Meter({ l, max = 4, width }: { l: number; max?: number; width?: number }) {
+  return (
+    <span className="meter" style={width ? { width } : undefined} aria-label={`${l} of ${max}`}>
+      {Array.from({ length: max }, (_, k) => <i key={k} className={(k < l ? 'f' : '') + (k + 1 === l ? ' t' : '')} />)}
+    </span>
+  );
+}
+
+function Pending({ part, parts }: { part: PartKey; parts: PartState }) {
+  const s = parts[part];
+  if (s === 'err') return <p className="pend">Forky couldn't write this part. Press Regenerate to try again.</p>;
+  if (s === 'doing' || s === 'wait') return <p className="pend">Forky is writing this part…</p>;
+  return <p className="muted">Not available for this repo.</p>;
+}
+
+const Sec = ({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) => (
+  <section className="s" id={id}>
+    <h2>{title}</h2>
+    {lead && <p className="lead">{lead}</p>}
+    {children}
+  </section>
+);
+
+export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgain }: Props) {
+  const { ctx, ai, meta } = g;
+  const T = ctx.totals;
+  const name = `${ctx.owner}/${ctx.repo}`;
+  const { d, lvl } = difficultyOf(g);
+  const rate = mergeRate(ctx);
+  const when = dateText(meta?.at);
+  const pos = Math.max(4, Math.min(96, ((d - 0.5) / 4) * 100));
+  const [copied, setCopied] = useState('Copy link');
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [activeSec, setActiveSec] = useState('levels');
+
+  useEffect(() => setChecks(loadChecks(name)), [name]);
+  useEffect(() => {
+    const ids = ['levels', 'skills', 'arch', 'history', 'team', 'topics', 'start'];
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActiveSec(e.target.id)), { rootMargin: '-30% 0px -60% 0px' });
+    ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [g]);
+
+  const copy = async () => {
+    const u = `${location.origin}${location.pathname}?repo=${encodeURIComponent(name)}`;
+    try { await navigator.clipboard.writeText(u); setCopied('Link copied'); } catch { setCopied('Copy failed'); }
+    setTimeout(() => setCopied('Copy link'), 2500);
+  };
+  const print = () => { try { window.print(); } catch { /* printing blocked */ } };
+
+  const L = ai.levels || [], S = ai.skills || [], A = ai.arch, U = ai.setup, C = ai.scal, TP = ai.topics || [], CK = ai.checklist || [], EX = ai.extras || [];
+  const Y = ctx.years || [], tm = ctx.team || {}, tp = tm.top || [];
+  const y0 = Y.length ? Y[0].y : ctx.created, y1 = Y.length ? Y[Y.length - 1].y : new Date().getFullYear(), span = Math.max(1, y1 - y0 + 1);
+  const mx = Math.max(T.merged || 0, T.closedUnmerged || 0, T.openPRs || 0, 1), mi = Math.max(T.openIssues || 0, T.closedIssues || 0, 1);
+  const peak = Y.reduce<typeof Y[number] | null>((m, y) => (!m || y.c > m.c ? y : m), null);
+  const mine = level && L[level - 1];
+  const gap = level ? lvl - level : 0;
+
+  const row = (label: string, v: number | null, m: number, accent = false) => (
+    <div><span>{label}</span><span className="t"><i className={accent ? 'a' : ''} style={{ width: `${((v || 0) / m) * 100}%` }} /></span><span>{fmt(v)}</span></div>
+  );
+
+  return (
+    <div id="guide">
+      <div className="gbar">
+        <div className="wrap">
+          <Logo onClick={onHome} />
+          <nav className="secnav" aria-label="Guide sections">
+            {[['levels', 'Levels'], ['skills', 'Skills'], ['arch', 'Architecture'], ['history', 'History'], ['team', 'Team'], ['topics', 'Topics'], ['start', 'Start']].map(([id, t]) => (
+              <a key={id} href={'#' + id} className={activeSec === id ? 'on' : ''}>{t}</a>
+            ))}
+          </nav>
+          <div className="acts">
+            <button className="btn sm line" type="button" onClick={copy}>{copied}</button>
+            <button className="btn sm line" type="button" onClick={onRegen}>Regenerate</button>
+            <button className="btn sm" type="button" onClick={print}><span className="sq" />Save as PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <main className="wrap">
+        <section className="ghero">
+          <p className="meta">{meta?.demo ? 'Example guide' : 'Contribution guide · written by Groq'}{when ? ' · ' + when : ''}</p>
+          <h1>{name}</h1>
+          {pill && <div className="pill glass" role="status"><i className={pill.includes('failed') ? 'stop' : ''} /><span>{pill}</span></div>}
+          <p className="sum">{ai.summary || ctx.desc}</p>
+          <div className="reads">
+            <div className="glass"><small>Stars</small><b>{fmt(ctx.stars)}</b></div>
+            <div className="glass"><small>Commits</small><b>{fmt(T.commits)}</b></div>
+            <div className="glass"><small>Contributors</small><b>{fmt(T.contributors)}</b></div>
+            <div className="glass"><small>PRs merged</small><b>{rate == null ? '—' : rate + '%'}</b></div>
+            <div className="glass"><small>Age</small><b>{ageOf(ctx)} years</b></div>
+          </div>
+          <div className="dscale" aria-label={`Entry difficulty ${d.toFixed(1)} of 4`}>
+            <div className="track" />
+            <div className="lbl">{[1, 2, 3, 4].map((n) => <span key={n} className={n === lvl ? 'on' : ''}>{LVL[n]}{level === n ? <em className="youdot">you</em> : null}</span>)}</div>
+            <div className="fk" style={{ left: pos + '%' }} aria-hidden="true"><Head lvl={3} size={80} /><span className="stick" /></div>
+            <div className="fktag glass" style={pos > 60 ? { right: `calc(${100 - pos}% + 52px)` } : { left: `calc(${pos}% + 52px)` }}>
+              <b>{(ai.difficulty ? ai.difficultyLabel || LVL[lvl] : 'Estimated: ' + LVL[lvl]) + ' · ' + d.toFixed(1) + ' of 4'}</b><br />
+              <span>Most real work fits {crew(lvl).n}</span>
+            </div>
+          </div>
+
+          <YourPath level={level} setLevel={setLevel} mine={mine || null} gap={gap} name={name} repoLvl={lvl} />
+        </section>
+
+        <Sec id="levels" title={<>Meet your <span className="pix">level</span></>}
+          lead={<>Each Pudgit shows what you can do in {name} and where to start. The orange one is where most real contributions happen.</>}>
+          {L.length ? (
+            <div className="lv">
+              {L.slice(0, 4).map((l, i) => {
+                const n = i + 1, c = CREW[i];
+                return (
+                  <div key={i} className={'glass' + (n === lvl ? ' hi' : '') + (n === level ? ' mine' : '')}>
+                    <div className="who"><Head lvl={n} /><div><b>{c.n}{n === level && <i className="me">You</i>}</b><small>{l.name || LVL[n]}{n === lvl ? ' · most work is here' : ''}</small></div></div>
+                    <p className="fit">{l.fit}</p>
+                    <div><h4>You can</h4><ul>{(l.canDo || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
+                    <div><h4>Try first</h4><ul>{(l.tasks || []).map((x, k) => <li key={k}>{x}</li>)}</ul></div>
+                    <div><h4>Skills</h4><p className="sk-list">{(l.skills || []).map((s, k) => <span key={k}>{s.s} <span className="muted">· {LVL[s.l] || s.l}</span></span>)}</p></div>
+                    <div className="where" style={{ background: c.bg }}>{(l.where || []).map((w, k) => <code key={k}>{w}</code>)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : <Pending part="core" parts={parts} />}
+        </Sec>
+
+        <section className="s" id="skills">
+          <div className="sk2">
+            <div className="sk">
+              <h2>Skills, and how deep</h2>
+              <p className="lead">How far each skill needs to go, and whether you need it at all.</p>
+              {S.length ? S.map((s, i) => (
+                <div className="skr" key={i}>
+                  <span className="nm">{s.name}</span><Meter l={Number(s.level) || 0} />
+                  <span className={'nec ' + s.nec}>{necL[s.nec] || s.nec}</span>
+                  <p>{s.why}{s.where && <> <code>{s.where}</code></>}</p>
+                </div>
+              )) : <Pending part="core" parts={parts} />}
+            </div>
+            <div className="archc glass" id="arch">
+              <h2>How it's built</h2>
+              {A?.overview && <p className="lead small">{A.overview}</p>}
+              {A?.mermaid || A?.modules ? (
+                <>
+                  {A.mermaid && <Mermaid code={A.mermaid} />}
+                  <div className="mods">{(A.modules || []).map((m, i) => <div key={i}><code>{m.p}</code><span>{m.r}</span></div>)}</div>
+                </>
+              ) : <Pending part="arch" parts={parts} />}
+              {U?.build && (
+                <div className="tags">
+                  <span style={{ background: '#EEF3E5' }}>Build: {shortText(U.build)}</span>
+                  <span style={{ background: '#FBF2D3' }}>Tests: {shortText(U.test)}</span>
+                  {C?.score ? <span style={{ background: '#FFE3D0' }}>Scales: {C.score} of 5</span> : null}
+                </div>
+              )}
+            </div>
+          </div>
+          {U?.build && (
+            <div className="setup">
+              <div className="glass"><h3>Build</h3><p>{U.build}</p><p className="muted">First build: {U.first}</p></div>
+              <div className="glass"><h3>Tests</h3><p>{U.test}</p></div>
+              <div className="glass"><h3>CI</h3><p>{U.ci}</p></div>
+              <div className="glass"><h3>Machine</h3><p>{U.hw}</p></div>
+              <div className="glass full"><h3>Your first hour</h3><ol>{(U.steps || []).map((s, i) => <li key={i}><code>{s}</code></li>)}</ol></div>
+            </div>
+          )}
+          {!!ctx.files?.found?.length && <div className="found"><span className="muted">Found in the repo:</span>{ctx.files.found.map((x) => <span key={x}>{x}</span>)}</div>}
+        </section>
+
+        <Sec id="scale" title={<>Does it <span className="pix">scale</span>?</>} lead="How it handles more load, and how easy the code is to grow.">
+          {C?.score ? (
+            <div className="sc glass">
+              <div><div className="big">{Math.round(C.score)}<small> / 5</small></div><div style={{ maxWidth: 240, marginTop: 10 }}><Meter l={Math.round(C.score)} max={5} /></div><p className="verdict">{C.verdict}</p></div>
+              <ul>{(C.reasons || []).map((r, i) => <li key={i}>{r}</li>)}</ul>
+            </div>
+          ) : <Pending part="arch" parts={parts} />}
+        </Sec>
+
+        <Sec id="history" title={<>{Y.length} years, <span className="pix">year by year</span></>}
+          lead={<>Scroll through the project's life. The chart fills in as each year passes.{peak ? ` The busiest year was ${peak.y}.` : ''}</>}>
+          {!ai.years && parts.years && <Pending part="years" parts={parts} />}
+          {Y.length ? (
+            <>
+              <HistoryStory years={Y} briefs={ai.years} />
+              <p className="src">{ctx.sources}</p>
+            </>
+          ) : <p className="muted">{ctx.statsPending ? 'GitHub is still preparing the history numbers for this repo. Press Regenerate in a minute.' : 'No history numbers for this repo.'}</p>}
+        </Sec>
+
+        <Sec id="team" title={<>Who keeps it <span className="pix">alive</span></>} lead="How concentrated the work is, who the long-term people are, and how busy the review queue is.">
+          <div className="tm">
+            <div className="dark"><div className="n">{fmt(tm.busAll)}</div><span>All-time bus factor: people who wrote half of all commits.</span></div>
+            <div className="glass"><div className="n">{fmt(tm.busRecent)}</div><span>Bus factor since {tm.recentFrom}.</span></div>
+            <div className="glass"><div className="n">{fmt(T.openPRs)}</div><span>Open PRs waiting. Small PRs with tests move faster.</span></div>
+            <div className="glass"><div className="n">{fmt(T.gfi)}</div><span>Open good first issues{T.gfi ? '. Start there.' : '. Start with tests and docs instead.'}</span></div>
+          </div>
+          {tp.length > 0 && (
+            <div className="ten">
+              <h3>Tenure of the top {tp.length}</h3>
+              {tp.map((p, i) => (
+                <div className="tr" key={p.name + i}>
+                  <span className="nm" title={p.name}>{p.name}</span>
+                  <span className="bar">
+                    <i className={i === 0 ? 'ld' : ''} style={{ left: `${((p.from - y0) / span) * 100}%`, width: `${((p.to - p.from + 1) / span) * 100}%` }} />
+                    {p.gap && <i className="gap" style={{ left: `${((p.gap[0] - y0) / span) * 100}%`, width: `${((p.gap[1] - p.gap[0] + 1) / span) * 100}%` }} />}
+                  </span>
+                  <span className="muted">{fmt(p.c)}</span>
+                </div>
+              ))}
+              <div className="axis"><span>{y0}</span><span>{y1}</span></div>
+              <p className="src">Bars run from the first to the last year with commits; a break means no commits in those years.</p>
+            </div>
+          )}
+          <div className="prs" id="prs">
+            <div className="glass"><h3>Pull requests{rate != null ? ` · ${rate}% merged` : ''}</h3><div className="hb">{row('Merged', T.merged, mx, true)}{row('Closed, not merged', T.closedUnmerged, mx)}{row('Open', T.openPRs, mx)}</div></div>
+            <div className="glass"><h3>Issues</h3><div className="hb">{row('Closed', T.closedIssues, mi)}{row('Open', T.openIssues, mi, true)}{row('Good first issue', T.gfi, mi)}{row('Help wanted', T.help, mi)}</div></div>
+          </div>
+        </Sec>
+
+        <Sec id="topics" title={<>What to <span className="pix">study</span></>} lead="Each topic this repo leans on, in a few lines, with a small drawing and deeper resources.">
+          {TP.length ? (
+            <>
+              <div className="tp">
+                {TP.map((t, i) => (
+                  <div className="glass" key={i}>
+                    <span className="tlvl"><Meter l={Number(t.level) || 0} width={64} />{LVL[t.level]}</span>
+                    <h3>{t.name}</h3>
+                    {t.mermaid && <Mermaid code={t.mermaid} />}
+                    <p>{t.explain}</p>
+                    <ul className="res">
+                      {(t.res || []).map((r, k) => {
+                        const u = safeUrl(r.u);
+                        return <li key={k}>{u ? <a href={u} rel="noopener" target="_blank">{r.t}</a> : r.t}<span>{r.k}</span></li>;
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <p className="src">Resource links are suggested by the AI. Open each one before you commit time to it.</p>
+            </>
+          ) : <Pending part="topics" parts={parts} />}
+        </Sec>
+
+        <Sec id="start" title={<>Start <span className="pix">here</span></>} lead="Tick these off before your first pull request.">
+          <div className="ck">
+            <div>
+              {CK.length ? CK.map((c, i) => (
+                <label key={i}>
+                  <input type="checkbox" checked={!!checks[i]} onChange={(e) => { const v = { ...checks, [i]: e.target.checked }; setChecks(v); saveChecks(name, v); }} />
+                  <span>{c}</span>
+                </label>
+              )) : <Pending part="core" parts={parts} />}
+            </div>
+            <div className="ex">
+              <h3>Also worth knowing</h3>
+              {EX.length ? EX.map((e, i) => <div key={i}><b>{e.t}.</b> {e.b}</div>) : <Pending part="core" parts={parts} />}
+            </div>
+          </div>
+        </Sec>
+
+        <div className="ready">
+          <div>
+            <h2 className="pix">Ready, {level ? CREW[level - 1].n : 'Forky'}?</h2>
+            <p>{CK.length ? CK.slice(0, 2).join(' · ') : 'Read the contributing rules, branch, add a test, open a small PR.'}</p>
+          </div>
+          <div className="cta-acts">
+            <button className="btn" type="button" onClick={print}>Save as PDF</button>
+            <button className="btn line" type="button" onClick={onAgain}>Try another repo</button>
+          </div>
+        </div>
+        <p className="gfoot">
+          {meta?.demo
+            ? 'Example guide. Numbers come from the real git history and GitHub search; the written parts were prepared by hand for this example.'
+            : `Written by Groq${meta?.model ? ' (' + meta.model + ')' : ''} from GitHub data${when ? ' on ' + when : ''}. AI text can be wrong, so check facts and links against the repo before relying on them.`}
+        </p>
+      </main>
+    </div>
+  );
+}
+
+function YourPath({ level, setLevel, mine, gap, name, repoLvl }: {
+  level: number; setLevel: (n: number) => void; mine: Level | null;
+  gap: number; name: string; repoLvl: number;
+}) {
+  if (!level) {
+    return (
+      <div className="path glass">
+        <p><b>Which Pudgit are you?</b> Pick one and this guide will show your own first steps.</p>
+        <div className="path-pick">{CREW.map((c, i) => <button key={c.n} type="button" onClick={() => setLevel(i + 1)} aria-label={`I'm ${c.n}, ${LVL[i + 1]}`}><Head lvl={i + 1} size={34} /><span>{c.n}</span></button>)}</div>
+      </div>
+    );
+  }
+  const me = CREW[level - 1];
+  const fitText = gap <= 0 ? `Good fit: ${name} is within reach for ${me.n}.`
+    : gap === 1 ? `A stretch, but doable. Start with these and grow into ${crew(repoLvl).n}'s work.`
+    : `A big stretch. Start small with these and study the topics below first.`;
+  return (
+    <div className="path glass set">
+      <div className="path-who"><Head lvl={level} size={56} /><div><b>Your path as {me.n}</b><small>{LVL[level]} · {fitText}</small></div></div>
+      {mine ? (
+        <div className="path-body">
+          <div><h4>Start with</h4><ul>{(mine.tasks || []).map((t, i) => <li key={i}>{t}</li>)}</ul></div>
+          <div><h4>Look in</h4>{(mine.where || []).map((w, i) => <code key={i}>{w}</code>)}</div>
+        </div>
+      ) : <p className="pend">Forky is writing your first steps…</p>}
+      <div className="path-switch" aria-label="Change your Pudgit">
+        {CREW.map((c, i) => (
+          <button key={c.n} type="button" className={level === i + 1 ? 'on' : ''} aria-pressed={level === i + 1} onClick={() => setLevel(i + 1)} title={`${c.n} · ${LVL[i + 1]}`}>
+            <Head lvl={i + 1} size={26} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
