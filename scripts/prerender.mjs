@@ -53,14 +53,16 @@ for (const { slug, g } of guides) {
 
 const today = new Date().toISOString().slice(0, 10);
 const day = (t) => (t ? new Date(t).toISOString().slice(0, 10) : today);
-fs.writeFileSync(path.join(dist, 'sitemap.xml'),
-`<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${site}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-${pages.map((p) => `  <url><loc>${p.url}</loc><lastmod>${day(p.at)}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>`).join('\n')}
-  <url><loc>${site}/llms.txt</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-</urlset>
-`);
+// Plain sitemap: <loc> and <lastmod> only (Google ignores changefreq and priority).
+const entry = (loc, lastmod) => `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`;
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  entry(site + '/', today),
+  ...pages.map((p) => entry(p.url, day(p.at))),
+  '</urlset>',
+  '',
+].join('\n'));
 fs.writeFileSync(path.join(dist, 'robots.txt'),
 `# Search engines and AI crawlers are welcome.
 User-agent: *
