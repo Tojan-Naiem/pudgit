@@ -101,6 +101,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const topicsSorted = TP.map((t, i) => ({ t, i })).sort((a, b) => (Number(a.t.level) || 0) - (Number(b.t.level) || 0));
   const lvOpen = (n: number) => openLv.includes(n) || n === level || (!level && n === lvl);
   const idx = Math.max(0, PLAN.findIndex((x) => x.id === tab));
+  const resetAll = () => { prog.reset(); setChecks({}); saveChecks(name, {}); };
   const go = (id: string) => {
     setTabState(id);
     const u = new URL(location.href);
@@ -146,7 +147,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
 
       <div className="wrap gshell" id="gtop">
         <aside className="chapters" aria-label="Guide chapters">
-          <div className="ch-head"><b>{name}</b><small>{doneN} of {totalN} done · {totalMin} min</small><div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div></div>
+          <div className="ch-head"><b>{name}</b><small>{doneN} of {totalN} done · {totalMin} min</small><div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div><ResetProgress disabled={doneN === 0} onReset={resetAll} /></div>
           <ol>
             {PLAN.map((x, i) => (
               <li key={x.id}>
@@ -187,7 +188,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           <div className="plan glass" id="plan">
             <div className="plan-top">
               <div><b>Your progress</b><small>{doneN} of {totalN} done · parts you read, topics you learn and checklist steps all count</small></div>
-              {doneN > 0 && <button type="button" className="linkish" onClick={() => { prog.reset(); setChecks({}); saveChecks(name, {}); }}>Start over</button>}
+              <ResetProgress disabled={doneN === 0} onReset={resetAll} />
             </div>
             <div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
             <p className="plan-hint">Read the chapters in order, or jump around with the menu. Each one ends with a link to the next.</p>
@@ -449,5 +450,30 @@ function YourPath({ level, setLevel, mine, gap, name, repoLvl }: {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Reset button with an inline "are you sure" step instead of a browser dialog. */
+function ResetProgress({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 6000); return () => clearTimeout(t); }, [ask]);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 2200); return () => clearTimeout(t); }, [done]);
+  if (done) return <span className="reset-done" role="status">Progress reset</span>;
+  if (ask) {
+    return (
+      <span className="reset-ask" role="group" aria-label="Confirm reset">
+        <span>Reset all progress?</span>
+        <button type="button" className="reset-yes" onClick={() => { onReset(); setAsk(false); setDone(true); }}>Yes, reset</button>
+        <button type="button" className="reset-no" onClick={() => setAsk(false)}>Cancel</button>
+      </span>
+    );
+  }
+  return (
+    <button type="button" className="reset-btn" disabled={disabled} onClick={() => setAsk(true)}
+      title={disabled ? 'Nothing to reset yet' : 'Clear read chapters, learned topics and checklist ticks'}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+      Reset progress
+    </button>
   );
 }

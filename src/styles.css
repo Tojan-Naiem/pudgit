@@ -542,3 +542,15 @@ footer.big{position:relative;margin-top:130px;overflow:hidden;padding-top:90px;m
 html.js #home [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.16,1,.3,1) var(--d,0ms),transform .7s cubic-bezier(.16,1,.3,1) var(--d,0ms)}
 html.js #home [data-reveal].in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){html.js #home [data-reveal]{opacity:1;transform:none}.scene .eye{translate:none}}
+/* reset progress */
+.reset-btn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer;min-height:40px;color:var(--ink)}
+.reset-btn:hover:not(:disabled){border-color:var(--apricot)}
+.reset-btn:disabled{opacity:.5;cursor:default}
+.reset-ask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+.reset-ask button{padding:7px 12px;border-radius:10px;font-size:14px;cursor:pointer;min-height:40px}
+.reset-yes{background:var(--ink);color:var(--cream);border:1px solid var(--ink)}
+.reset-no{background:#fff;border:1px solid var(--line)}
+.reset-done{display:inline-block;margin-top:12px;font-size:14px;color:#5e7a3e}
+.plan-top .reset-btn,.plan-top .reset-ask,.plan-top .reset-done{margin-top:0;flex:none}
+.plan-top{flex-wrap:wrap}
+@media print{.reset-btn,.reset-ask,.reset-done{display:none!important}}
