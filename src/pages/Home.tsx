@@ -353,7 +353,7 @@ function Footer({ onStart, onExample, onOpenSaved }: { onStart: () => void; onEx
               ))}</div>
             )}
             <div><b>The Pudgits</b>{CREW.map((c, i) => <a key={c.n} href="#crew"><Head lvl={i + 1} size={16} /> {c.n} · {LVL[i + 1]}</a>)}</div>
-            <div><b>Project</b><a href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">GitHub repo</a><span>Data: GitHub API</span><span>Writing: Groq</span></div>
+            <div><b>Project</b><a href="https://github.com/Tojan-Naiem/pudgit" rel="noopener">GitHub repo</a><a href="https://www.linkedin.com/company/pudgit/" rel="noopener">LinkedIn</a><span>Data: GitHub API</span><span>Writing: Groq</span></div>
           </nav>
         </div>
       </div>

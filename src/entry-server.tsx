@@ -80,7 +80,7 @@ export function jsonLd(siteUrl: string) {
         'Official PDF export',
       ],
       isAccessibleForFree: true,
-      sameAs: ['https://github.com/Tojan-Naiem/pudgit'],
+      sameAs: ['https://github.com/Tojan-Naiem/pudgit', 'https://www.linkedin.com/company/pudgit/'],
     },
     {
       '@type': 'HowTo', name: 'How to get a contribution guide for a GitHub repository with Pudgit',
