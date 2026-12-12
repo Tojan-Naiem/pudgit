@@ -389,18 +389,23 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
           {tp.length > 0 && (
             <div className="ten">
               <h3>Tenure of the top {tp.length}</h3>
+              <div className="tr th"><span>Person</span><span>Years active</span><span>Commits</span></div>
               {tp.map((p, i) => (
                 <div className="tr" key={p.name + i}>
                   <span className="nm" title={p.name}>{p.name}</span>
                   <span className="bar">
-                    <i className={i === 0 ? 'ld' : ''} style={seg(p.from, p.to)} />
-                    {p.gap && <i className="gap" style={seg(p.gap[0], p.gap[1])} />}
+                    {(() => {
+                      // Guides made before the date fix can hold a 1970 commit, then a long break: start after the break.
+                      const old = p.from < y0 && p.gap && p.gap[1] >= y0 - 1;
+                      const from = old ? p.gap![1] + 1 : p.from, gap = old ? null : p.gap;
+                      return <><i className={i === 0 ? 'ld' : ''} style={seg(from, p.to)} />{gap && <i className="gap" style={seg(gap[0], gap[1])} />}</>;
+                    })()}
                   </span>
                   <span className="muted">{fmt(p.c)}</span>
                 </div>
               ))}
               <div className="axis"><span>{y0}</span><span>{y1}</span></div>
-              <p className="src">Bars run from the first to the last year with commits; a break means no commits in those years.</p>
+              <p className="src">Ranked by commits. A bar shows how long someone has been active, not how much they wrote: it runs from their first to their last year with commits, and a break means no commits in those years.</p>
             </div>
           )}
           <div className="prs" id="prs">
