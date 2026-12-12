@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { inject } from '@vercel/analytics';
 import App from './App';
 import '@fontsource/geist-sans/latin-400.css';
 import '@fontsource/geist-sans/latin-500.css';
@@ -24,3 +25,7 @@ const app = <StrictMode><App initial={initial} /></StrictMode>;
 const otherChapter = !!initial && !!new URLSearchParams(location.search).get('part');
 if (root.hasChildNodes() && !otherChapter) hydrateRoot(root, app);
 else { root.textContent = ''; createRoot(root).render(app); }
+
+// Vercel Web Analytics: visitors and page views, including in-app navigation (no cookies).
+// Injected outside React so it cannot affect hydration of the prerendered HTML.
+inject();
