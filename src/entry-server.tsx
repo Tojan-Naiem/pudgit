@@ -2,10 +2,55 @@ import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import App from './App';
 import { FAQS } from './pages/Home';
+import type { GuideData } from './types';
+import { CREW, LVL, difficultyOf, issuePicks } from './lib/util';
 
 /** Used only at build time by scripts/prerender.mjs to turn the home page into static HTML. */
-export function render() {
-  return renderToString(<StrictMode><App /></StrictMode>);
+export function render(guide?: GuideData) {
+  return renderToString(<StrictMode><App initial={guide} /></StrictMode>);
+}
+
+/** Head tags and structured data for a saved guide page (/r/owner/repo). */
+export function guideHead(siteUrl: string, slug: string, g: GuideData) {
+  const site = siteUrl.replace(/\/$/, '');
+  const url = `${site}/r/${slug}`;
+  const name = `${g.ctx.owner}/${g.ctx.repo}`;
+  const { d, lvl } = difficultyOf(g);
+  const label = g.ai.difficultyLabel || LVL[lvl];
+  const picks = issuePicks(g);
+  const title = `How to contribute to ${name} · Pudgit guide`;
+  const first = (g.ai.summary || g.ctx.desc || '').split(/(?<=\.)\s/)[0];
+  const description = (`${first} Entry difficulty: ${label} (${d.toFixed(1)} of 4). Skill levels, first tasks${picks.length ? `, ${picks.length} open issues sorted by level` : ''}, architecture, history and a first-PR checklist.`).slice(0, 300);
+  const iso = new Date(g.meta?.at || Date.now()).toISOString();
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'TechArticle', '@id': url + '#guide', url, headline: `How to contribute to ${name}`, description,
+      inLanguage: 'en', datePublished: iso, dateModified: iso, proficiencyLevel: label,
+      author: { '@type': 'Organization', name: 'Pudgit', url: site + '/' },
+      publisher: { '@type': 'Organization', name: 'Pudgit', url: site + '/', logo: { '@type': 'ImageObject', url: site + '/icon-512.png' } },
+      isPartOf: { '@type': 'WebSite', '@id': site + '/#website', name: 'Pudgit', url: site + '/' },
+      image: site + '/og.png',
+      about: {
+        '@type': 'SoftwareSourceCode', name, codeRepository: g.ctx.url, description: g.ctx.desc || undefined,
+        programmingLanguage: g.ctx.lang || undefined, license: g.ctx.license || undefined,
+      },
+      ...(g.ai.levels?.length ? {
+        hasPart: g.ai.levels.slice(0, 4).map((l, i) => ({ '@type': 'WebPageElement', name: `${LVL[i + 1]} (${CREW[i].n})`, text: l.fit })),
+      } : {}),
+    },
+    {
+      '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Pudgit', item: site + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: site + '/#library' },
+        { '@type': 'ListItem', position: 3, name, item: url },
+      ],
+    },
+  ];
+  return {
+    url, title, description,
+    jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c'),
+    data: JSON.stringify(g).replace(/</g, '\\u003c'),
+  };
 }
 
 /** Structured data for search engines and AI answer engines. Built from the same text the page shows. */

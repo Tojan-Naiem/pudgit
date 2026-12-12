@@ -82,6 +82,20 @@ function yearsAndTeam(stats, releases, created) {
   };
 }
 
+// Open issues nobody has claimed yet, most recently active first.
+async function openIssues(o, r) {
+  const q = encodeURIComponent(`repo:${o}/${r} is:issue is:open no:assignee`);
+  const j = await gh(`search/issues?per_page=30&sort=updated&order=desc&q=${q}`).catch((e) => { if (e.status === 429) throw e; return { items: [] }; });
+  return (j.items || []).filter((i) => !i.pull_request).map((i) => ({
+    n: i.number,
+    t: String(i.title || '').slice(0, 140),
+    labels: (i.labels || []).map((l) => (typeof l === 'string' ? l : l.name)).filter(Boolean).slice(0, 5),
+    c: i.comments || 0,
+    u: String(i.updated_at || '').slice(0, 10),
+    b: String(i.body || '').replace(/```[\s\S]*?```/g, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200),
+  }));
+}
+
 async function getStats(o, r, tries) {
   for (let i = 0; i < tries; i++) {
     const s = await gh(`repos/${o}/${r}/stats/contributors`).catch(() => null);
@@ -107,6 +121,20 @@ export default async function handler(req, res) {
       return res.status(200).json(yearsAndTeam(stats, rel, +repo.created_at.slice(0, 4)));
     }
 
+    // Fresh list of open issues only (used by "Check for new issues").
+    if (req.query.issues) {
+      const repo = await gh(`repos/${o}/${r}`);
+      const [issues, treeJ] = await Promise.all([
+        openIssues(o, r),
+        gh(`repos/${o}/${r}/git/trees/${encodeURIComponent(repo.default_branch)}?recursive=1`).catch(() => ({ tree: [] })),
+      ]);
+      const paths = (treeJ.tree || []).map((t) => t.path);
+      return res.status(200).json({
+        issues, issuesAt: new Date().toISOString().slice(0, 10),
+        tree: [...new Set(paths.map((p) => p.split('/').slice(0, 2).join('/')))].slice(0, 130),
+      });
+    }
+
     const repo = await gh(`repos/${o}/${r}`);
     const br = repo.default_branch;
     const [langs, treeJ, readme, cr, ur, rel, stats] = await Promise.all([
@@ -129,6 +157,7 @@ export default async function handler(req, res) {
     totals.closedIssues = await count(base + 'type:issue is:closed');
     totals.gfi = await count(base + 'type:issue is:open label:"good first issue"');
     totals.help = await count(base + 'type:issue is:open label:"help wanted"');
+    const issues = await openIssues(o, r);
 
     const paths = (treeJ.tree || []).map((t) => t.path);
     const has = (re) => paths.filter((p) => re.test(p));
@@ -188,7 +217,10 @@ export default async function handler(req, res) {
       releases: rel.slice(0, 40).map((x) => ({ n: x.name || x.tag_name, d: (x.published_at || '').slice(0, 10) })),
       fileCount: paths.length,
       truncated: !!treeJ.truncated,
+      issues,
     };
+    ctx.issuesAt = new Date().toISOString().slice(0, 10);
+    ctx.issues = issues.map(({ b, ...rest }) => rest);
 
     return res.status(200).json({ ctx, extra });
   } catch (e) {

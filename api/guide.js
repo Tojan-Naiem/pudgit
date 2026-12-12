@@ -53,6 +53,12 @@ export default async function handler(req, res) {
     try { data = parseJSON(text); }
     catch { return res.status(502).json({ error: 'Groq returned text that was not valid JSON.', retryable: true }); }
 
+    // Keep only issue picks that point at issues GitHub really returned.
+    if (part === 'issues') {
+      const real = new Set((extra.issues || []).map((i) => i.n));
+      data.issues = (Array.isArray(data.issues) ? data.issues : []).filter((p) => p && real.has(Number(p.n))).slice(0, 12);
+    }
+
     return res.status(200).json({ part, model: MODEL, usage: j.usage || null, data });
   } catch (e) {
     return res.status(500).json({ error: e.message || 'Request to Groq failed' });

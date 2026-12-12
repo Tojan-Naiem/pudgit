@@ -1,0 +1,13 @@
+[
+ {
+  "slug": "redis/redis",
+  "name": "redis/redis",
+  "desc": "Redis is an in-memory data structure server written in C.",
+  "lang": "C",
+  "stars": 77929,
+  "d": 3.1,
+  "label": "Advanced",
+  "issues": 11,
+  "at": 1797076800000
+ }
+]

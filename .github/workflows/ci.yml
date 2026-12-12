@@ -1,0 +1,55 @@
+# CI: runs on every push to dev or main and on every pull request into them.
+# CD: Vercel deploys main to production by itself (Git integration). dev is not deployed
+#     (see "git.deploymentEnabled" in vercel.json). Merge dev into main to release.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Check saved guides and Groq token budgets
+        run: npm run check
+
+      - name: Check the API functions load
+        run: |
+          node --input-type=module -e "await import('./api/repo.js'); await import('./api/guide.js'); console.log('api ok')"
+
+      - name: Typecheck, build and prerender
+        run: npm run build
+        env:
+          SITE_URL: https://pudgit.vercel.app
+
+      - name: Check the built site
+        run: |
+          test -s dist/index.html
+          test -s dist/sitemap.xml
+          test -s dist/robots.txt
+          grep -q 'WAY IN' dist/index.html || grep -q 'Way in' dist/index.html
+          for f in $(find public/guides -name '*.json'); do
+            slug=${f#public/guides/}; slug=${slug%.json}
+            test -s "dist/r/$slug.html" || { echo "missing page for $slug"; exit 1; }
+            grep -q "/r/$slug" dist/sitemap.xml || { echo "$slug not in sitemap"; exit 1; }
+          done
+          echo "site ok"

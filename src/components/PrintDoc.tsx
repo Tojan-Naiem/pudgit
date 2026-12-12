@@ -1,5 +1,5 @@
 import type { GuideData } from '../types';
-import { CREW, LVL, ageOf, dateText, difficultyOf, fmt, mergeRate, safeUrl } from '../lib/util';
+import { CREW, LVL, ageOf, dateText, difficultyOf, fmt, issuePicks, mergeRate, safeUrl } from '../lib/util';
 import { TinyFace } from './Pudgits';
 import { Mermaid } from './Mermaid';
 import { StaticHistoryChart } from './HistoryChart';
@@ -54,6 +54,24 @@ export function PrintDoc({ g }: { g: GuideData }) {
               <td><TinyFace lvl={i + 1} /> <b>{LVL[i + 1]}</b>{i + 1 === lvl && <><br /><span className="accent small">most work here</span></>}<br /><span className="muted small">{CREW[i].n}</span></td>
               <td>{l.fit}</td><td>{(l.canDo || []).map((x, k) => <div key={k}>{x}</div>)}</td>
               <td>{(l.tasks || []).map((x, k) => <div key={k}>{x}</div>)}</td><td>{(l.where || []).map((w, k) => <div key={k}><code>{w}</code></div>)}</td>
+            </tr>
+          ))}
+        </tbody></table>
+      </>
+    ),
+  });
+  const IP = issuePicks(g).sort((a, b) => a.lvl - b.lvl);
+  if (IP.length) sections.push({
+    title: 'Open issues by level', body: (
+      <>
+        <p className="muted">Open issues with no one assigned, matched to a level. Picked from GitHub on {ctx.issuesAt || when}. Issues change quickly, so check each one is still open and comment before you start.</p>
+        <table><thead><tr><th style={{ width: '24mm' }}>Level</th><th>Issue</th><th>Why it fits</th><th style={{ width: '40mm' }}>Start with</th></tr></thead><tbody>
+          {IP.map((p) => (
+            <tr key={p.n}>
+              <td><TinyFace lvl={p.lvl} /> <b>{LVL[p.lvl]}</b><br /><span className="muted small">{CREW[p.lvl - 1].n}</span></td>
+              <td><b>#{p.n}</b> {p.issue.t}</td>
+              <td>{p.why}</td>
+              <td>{p.first}{!!p.files?.length && <div>{p.files.map((f) => <div key={f}><code>{f}</code></div>)}</div>}</td>
             </tr>
           ))}
         </tbody></table>

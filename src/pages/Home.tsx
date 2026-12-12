@@ -4,11 +4,13 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
 import { Forky, Head, Logo, Mo, Pip, Sage } from '../components/Pudgits';
 import { CREW, LVL, parseRepo, reducedMotion } from '../lib/util';
 import type { Recent } from '../lib/storage';
+import LIBRARY from '../data/library.json';
 
 type Props = {
   onBuild: (owner: string, repo: string) => void;
   onExample: () => void;
   onOpen: (name: string) => void;
+  onOpenSaved: (name: string) => void;
   onForget: (name: string) => void;
   recent: Recent[];
   level: number;
@@ -17,7 +19,7 @@ type Props = {
 
 const SCENE_W = 1216, SCENE_H = 470;
 
-export function Home({ onBuild, onExample, onOpen, onForget, recent, level, setLevel }: Props) {
+export function Home({ onBuild, onExample, onOpen, onOpenSaved, onForget, recent, level, setLevel }: Props) {
   const [url, setUrl] = useState('');
   const [msg, setMsg] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,6 +54,7 @@ export function Home({ onBuild, onExample, onOpen, onForget, recent, level, setL
         <nav className="pillnav" aria-label="Main">
           <a className="on" href="#build">Build a guide</a>
           <a href="#crew">Your Pudgit</a>
+          <a href="#library">Ready guides</a>
           <a href="#inside">What's inside</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -91,6 +94,7 @@ export function Home({ onBuild, onExample, onOpen, onForget, recent, level, setL
       {recent.length > 0 && <RecentGuides recent={recent} onOpen={onOpen} onForget={onForget} />}
 
       <CrewPicker level={level} setLevel={setLevel} />
+      <Library onOpen={onOpenSaved} />
       <Inside />
       <HowItWorks />
       <Faq />
@@ -122,6 +126,44 @@ function RecentGuides({ recent, onOpen, onForget }: { recent: Recent[]; onOpen: 
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+type LibItem = { slug: string; name: string; desc: string; lang: string | null; stars: number; d: number | null; label: string | null; issues: number; at: number | null };
+const fmtStars = (n: number) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n));
+
+/** Guides saved in the repo: real links (so search engines follow them), opened in-app on click. */
+function Library({ onOpen }: { onOpen: (name: string) => void }) {
+  const items = LIBRARY as LibItem[];
+  if (!items.length) return null;
+  return (
+    <section className="wrap lib" id="library" aria-labelledby="libH" data-reveal>
+      <div className="sec-head">
+        <h2 id="libH">Ready-made <span className="pix">guides</span></h2>
+        <p className="lead">Popular repos, already written, so there's no waiting. Each one sorts its open issues by Pudgit, so you can pick one today.</p>
+      </div>
+      <ul className="lib-grid">
+        {items.map((it) => {
+          const lvl = Math.min(4, Math.max(1, Math.round(it.d || 2)));
+          return (
+            <li key={it.slug}>
+              <a className="lcard glass" href={`/r/${it.slug}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(it.name); }}>
+                <span className="lc-top"><Head lvl={lvl} size={34} /><b>{it.name}</b></span>
+                <span className="lc-desc">{it.desc}</span>
+                <span className="lc-meta">
+                  {it.lang && <span>{it.lang}</span>}
+                  <span>★ {fmtStars(it.stars)}</span>
+                  {it.label && <span>{it.label}</span>}
+                  {it.issues > 0 && <span className="lc-iss">{it.issues} issues sorted</span>}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

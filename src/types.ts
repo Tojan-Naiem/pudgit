@@ -10,7 +10,12 @@ export type Ctx = {
   languages: { name: string; pct: number }[]; totals: Totals; years: Year[];
   team: { busAll?: number | null; busRecent?: number | null; recentFrom?: number; top?: Person[] };
   files?: { found: string[] }; statsPending?: boolean; sources?: string;
+  issues?: Issue[]; issuesAt?: string;
 };
+/** An open, unassigned GitHub issue as collected by api/repo.js. */
+export type Issue = { n: number; t: string; labels: string[]; c: number; u: string };
+/** Groq's match of an issue to a level. */
+export type IssuePick = { n: number; lvl: number; why: string; files?: string[]; first?: string };
 export type Extra = Record<string, unknown> & { fileCount?: number };
 
 export type Level = { name: string; fit: string; canDo: string[]; tasks: string[]; skills: { s: string; l: number }[]; where: string[] };
@@ -21,12 +26,12 @@ export type AI = Partial<{
   arch: { overview: string; mermaid: string; modules: { p: string; r: string }[] };
   setup: { build: string; test: string; ci: string; first: string; hw: string; steps: string[] };
   scal: { score: number; verdict: string; reasons: string[] };
-  topics: Topic[]; years: { y: number; t: string; b: string }[]; checklist: string[]; extras: { t: string; b: string }[];
+  topics: Topic[]; issues: IssuePick[]; years: { y: number; t: string; b: string }[]; checklist: string[]; extras: { t: string; b: string }[];
 }>;
-export type Meta = { at: number; model?: string; demo?: boolean };
+export type Meta = { at: number; model?: string; demo?: boolean; saved?: boolean };
 export type GuideData = { ctx: Ctx; ai: AI; meta?: Meta };
 
-export type PartKey = 'core' | 'arch' | 'topics' | 'years';
+export type PartKey = 'core' | 'arch' | 'topics' | 'issues' | 'years';
 export type StepKey = 'gh' | 'hist' | PartKey;
 export type StepState = { state: '' | 'doing' | 'done' | 'err'; note?: string };
 export type PartState = Partial<Record<PartKey, 'wait' | 'doing' | 'done' | 'err'>>;
