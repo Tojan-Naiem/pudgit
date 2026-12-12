@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" width="640" height="210" role="img" aria-label="The four Pudgits: Pip, Mo, Forky and Sage">
+  <defs>
+    <radialGradient id="pip" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#E4EFD3"/><stop offset=".45" stop-color="#B9CDA0"/><stop offset="1" stop-color="#8DA474"/></radialGradient>
+    <radialGradient id="mo" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#FFF1BE"/><stop offset=".45" stop-color="#F3D77A"/><stop offset="1" stop-color="#D6AE3C"/></radialGradient>
+    <radialGradient id="forky" cx="34%" cy="26%" r="80%"><stop offset="0" stop-color="#FFD2B0"/><stop offset=".42" stop-color="#FF9A52"/><stop offset="1" stop-color="#D9621B"/></radialGradient>
+    <radialGradient id="sage" cx="34%" cy="20%" r="85%"><stop offset="0" stop-color="#6b625a"/><stop offset=".45" stop-color="#3a332e"/><stop offset="1" stop-color="#1f1a17"/></radialGradient>
+  </defs>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#5a524b" text-anchor="middle">
+    <!-- Pip -->
+    <path d="M110 112c6 0 10 4 10 8" stroke="#8DA474" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M110 120c-2-10 4-16 14-16-1 9-6 15-14 16z" fill="#B9CDA0"/>
+    <ellipse cx="110" cy="152" rx="36" ry="32" fill="url(#pip)"/>
+    <ellipse cx="101" cy="148" rx="3" ry="4.5" fill="#1b1512"/><ellipse cx="119" cy="148" rx="3" ry="4.5" fill="#1b1512"/>
+    <text x="110" y="198">Pip · Beginner</text>
+    <!-- Mo -->
+    <path d="M264 98c24 0 40 18 40 46 0 24-16 40-40 40s-40-16-40-40c0-28 16-46 40-46z" fill="url(#mo)"/>
+    <ellipse cx="254" cy="138" rx="3" ry="4.5" fill="#1b1512"/><ellipse cx="274" cy="138" rx="3" ry="4.5" fill="#1b1512"/>
+    <text x="264" y="198">Mo · Intermediate</text>
+    <!-- Forky -->
+    <path d="M418 92v-14M418 78c0-8-10-8-12-14M418 78c0-8 10-8 12-16" stroke="#C75A17" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="406" cy="62" r="5" fill="#141210"/><circle cx="430" cy="60" r="5" fill="#FF8A3D" stroke="#141210" stroke-width="2"/>
+    <ellipse cx="418" cy="138" rx="52" ry="46" fill="url(#forky)"/>
+    <ellipse cx="404" cy="130" rx="3.5" ry="5" fill="#1b1512"/><ellipse cx="432" cy="130" rx="3.5" ry="5" fill="#1b1512"/>
+    <text x="418" y="198">Forky · Advanced</text>
+    <!-- Sage -->
+    <path d="M566 34c18 0 28 16 28 44 0 40-6 106-28 106s-28-66-28-106c0-28 10-44 28-44z" fill="url(#sage)"/>
+    <rect x="548" y="72" width="15" height="11" rx="4" fill="none" stroke="#FF8A3D" stroke-width="2.5"/>
+    <rect x="569" y="72" width="15" height="11" rx="4" fill="none" stroke="#FF8A3D" stroke-width="2.5"/>
+    <text x="566" y="198">Sage · Expert</text>
+  </g>
+</svg>
