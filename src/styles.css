@@ -554,3 +554,8 @@ html.js #home [data-reveal].in{opacity:1;transform:none}
 .plan-top .reset-btn,.plan-top .reset-ask,.plan-top .reset-done{margin-top:0;flex:none}
 .plan-top{flex-wrap:wrap}
 @media print{.reset-btn,.reset-ask,.reset-done{display:none!important}}
+.ch-head .reset-btn{width:auto;display:inline-flex;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;min-height:40px}
+.ch-head .reset-btn:hover:not(:disabled){background:#fff;border-color:var(--apricot)}
+.ch-head .reset-ask button{width:auto;display:inline-flex;padding:7px 12px;border-radius:10px;font-size:14px;min-height:40px}
+.ch-head .reset-yes,.ch-head .reset-yes:hover{background:var(--ink);color:var(--cream);border:1px solid var(--ink)}
+.ch-head .reset-no,.ch-head .reset-no:hover{background:#fff;border:1px solid var(--line)}
