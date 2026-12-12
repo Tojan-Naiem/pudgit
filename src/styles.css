@@ -844,3 +844,55 @@ a.tc:hover{border-color:var(--ink);color:var(--ink);background:#fff}
 .rm-open:hover span{text-decoration:underline;text-underline-offset:2px}
 .rm-x{width:28px;height:34px;border:0;background:none;font-size:16px;line-height:1;color:var(--mute);cursor:pointer;border-radius:0 999px 999px 0}
 .rm-x:hover{color:var(--ink)}
+
+/* ---------- phone: menus behind a menu icon ---------- */
+.menu-btn{display:none;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;border:1.5px solid var(--ink);background:var(--cream);color:var(--ink);cursor:pointer;padding:0}
+.menu-btn:hover{background:#fff}
+.nav-star,.ch-mtop,.ch-macts{display:none}
+@media (max-width:760px){
+  .top{position:relative;flex-wrap:nowrap}
+  .top .star{display:none}
+  .top .menu-btn{display:grid}
+  .pillnav{display:none}
+  .pillnav.open{display:flex;flex-direction:column;align-items:stretch;gap:2px;position:absolute;left:16px;right:16px;top:calc(100% - 10px);z-index:40;width:auto;order:0;padding:8px;border-radius:18px;box-shadow:0 24px 50px -20px rgba(20,18,16,.5)}
+  .pillnav.open a{padding:14px 16px;font-size:16px;border-radius:12px;text-align:left}
+  .pillnav.open .nav-star{display:block;color:var(--peach)}
+}
+@media (max-width:900px){
+  .gbar{position:sticky}
+  .gbar .wrap{flex-wrap:nowrap}
+  .gbar .gname{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .gbar .pchip{order:4}
+  .gbar .menu-btn{order:5}
+  .gbar .acts{display:none}
+  .gbar .menu-btn{display:grid}
+  .stage{top:64px}
+  .chapters,.nav-small .chapters{display:none}
+  .chapters.open,.nav-small .chapters.open{display:block;position:fixed;inset:0;z-index:70;margin:0;padding:16px 20px 48px;max-height:none;overflow:auto;background:var(--paper);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .chapters.open .ch-mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .chapters.open .ch-mtop b{font-size:20px}
+  .chapters.open .ch-head{display:block}
+  .chapters.open .ch-macts{display:flex;gap:8px;margin:0 0 14px}
+  .chapters.open .ch-macts .btn{flex:1;justify-content:center}
+  .chapters.open .ch-top{display:none}
+  .chapters.open ol{display:flex;flex-direction:column;overflow:visible;gap:2px}
+  .chapters.open li{flex:auto}
+  .chapters.open ol button{width:100%;white-space:normal;padding:11px 10px}
+  .chapters .ch-mtop .menu-btn{width:44px;min-height:44px;padding:0;justify-content:center;display:grid;background:var(--cream);border:1.5px solid var(--ink);border-radius:12px}
+  .chapters .ch-macts .btn{flex:1;justify-content:center;min-height:44px;border-radius:12px;background:var(--ink);color:var(--cream);border:1.5px solid var(--ink);font-weight:500}
+  .chapters .ch-macts .btn.line{background:transparent;color:var(--ink)}
+  .chapters.open .ch-head .reset-btn{width:auto}
+  .chapters.open .pt{display:inline}
+  .chapters.open .pm{display:inline}
+  .chapters.open .ch-sub{display:flex}
+  .chapters.open .ch-sub button{padding:8px 8px}
+}
+/* search field: input on one line, the button full width under it */
+@media (max-width:640px){
+  form.go .ic{flex:none}
+  form.go input{flex:1 1 0;width:0;min-width:0;height:52px}
+  form.go .btn{flex:1 1 100%;justify-content:center;height:52px}
+}
+@media (max-width:400px){
+  .peek{transform:translateY(-100%) scale(.66)}
+}

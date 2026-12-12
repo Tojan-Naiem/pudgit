@@ -5,7 +5,7 @@ import { StudyPlan, fitFor, readStudySub } from '../components/StudyPlan';
 import { ToolsPage } from '../components/Tools';
 import { CREW, LVL, ageOf, crew, dateText, difficultyOf, fmt, issuePicks, mergeRate, shortText, studyPlan } from '../lib/util';
 import { loadChecks, saveChecks } from '../lib/storage';
-import { Head, Logo } from '../components/Pudgits';
+import { Head, Logo, MenuIcon } from '../components/Pudgits';
 import { Mermaid } from '../components/Mermaid';
 import { HistoryStory } from '../components/HistoryChart';
 import { minutesFor, useProgress, useReadTracker } from '../lib/progress';
@@ -61,6 +61,15 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const [tab, setTabState] = useState<string>(() => readTab());
   const [sub, setSubState] = useState<string>(() => readStudySub());
   const [navSmall, setNavSmall] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [menuOpen]);
   useEffect(() => { try { setNavSmall(localStorage.getItem('pudgit_nav') === 'small'); } catch { /* ignore */ } }, []);
   const toggleNav = () => { const v = !navSmall; setNavSmall(v); try { localStorage.setItem('pudgit_nav', v ? 'small' : 'full'); } catch { /* ignore */ } };
   useEffect(() => { document.querySelector('.chapters button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [tab]);
@@ -114,6 +123,7 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
   const idx = Math.max(0, PLAN.findIndex((x) => x.id === tab));
   const resetAll = () => { prog.reset(); setChecks({}); saveChecks(name, {}); };
   const go = (id: string, s?: string) => {
+    setMenuOpen(false);
     setTabState(id);
     setSubState(s || '');
     const u = new URL(location.href);
@@ -156,17 +166,28 @@ export function Guide({ g, parts, pill, level, setLevel, onHome, onRegen, onAgai
             <button className="btn sm line" type="button" onClick={copy}>{copied}</button>
             <button className="btn sm" type="button" onClick={print}><span className="sq" />Save as PDF</button>
           </div>
+          <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="guide-menu" aria-label={menuOpen ? 'Close the chapter menu' : 'Open the chapter menu'} onClick={() => setMenuOpen(!menuOpen)}>
+            <MenuIcon open={menuOpen} />
+          </button>
         </div>
       </div>
 
       <div className={"wrap gshell" + (navSmall ? " nav-small" : "")} id="gtop">
-        <aside className="chapters" aria-label="Guide chapters">
+        <aside id="guide-menu" className={'chapters' + (menuOpen ? ' open' : '')} aria-label="Guide chapters">
+          <div className="ch-mtop">
+            <b>Chapters</b>
+            <button type="button" className="menu-btn" aria-label="Close the chapter menu" onClick={() => setMenuOpen(false)}><MenuIcon open /></button>
+          </div>
           <div className="ch-top">
             <button type="button" className="ch-toggle" onClick={toggleNav} aria-expanded={!navSmall} aria-label={navSmall ? 'Expand the chapter menu' : 'Collapse the chapter menu'} title={navSmall ? 'Expand menu' : 'Collapse menu'}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />{navSmall ? <path d="M13 10l2 2-2 2" /> : <path d="M16 10l-2 2 2 2" />}</svg>
             </button>
           </div>
           <div className="ch-head"><b>{name}</b><small>{doneN} of {totalN} done · {totalMin} min</small><div className="plan-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div><ResetProgress disabled={doneN === 0} onReset={resetAll} /></div>
+          <div className="ch-macts">
+            <button className="btn sm line" type="button" onClick={copy}>{copied}</button>
+            <button className="btn sm" type="button" onClick={() => { setMenuOpen(false); setTimeout(print, 50); }}><span className="sq" />Save as PDF</button>
+          </div>
           <ol>
             {PLAN.map((x, i) => (
               <li key={x.id}>
